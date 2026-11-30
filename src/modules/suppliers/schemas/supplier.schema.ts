@@ -1,9 +1,10 @@
 import { z } from 'zod';
 
 import { addDocumentNumberIssues } from '@/lib/documentType';
+import { PERU_PHONE_MESSAGE, PERU_PHONE_REGEX } from '@/lib/inputRestrictions';
 
-// Mismas reglas que el backend (supplier.validator.ts).
-const PHONE_REGEX = /^\+?[0-9 ]{6,20}$/;
+// Mismas reglas que el backend (supplier.validator.ts). Teléfono: celular de 9
+// dígitos (29-nov; antes 6 a 20 con espacios y +).
 
 export const supplierSchema = z
   .object({
@@ -13,7 +14,7 @@ export const supplierSchema = z
     document_type: z.number().optional(),
     document_number: z.string().max(20, 'Máximo 20 caracteres').optional(),
     email: z.string().email('Email inválido').optional().or(z.literal('')),
-    phone: z.string().regex(PHONE_REGEX, 'Solo números (y + al inicio), de 6 a 20').optional().or(z.literal('')),
+    phone: z.string().regex(PERU_PHONE_REGEX, PERU_PHONE_MESSAGE).optional().or(z.literal('')),
     address: z.string().max(255, 'Máximo 255 caracteres').optional(),
     is_carrier: z.boolean().optional(),
     mtc_registration: z.string().max(30, 'Máximo 30 caracteres').optional(),

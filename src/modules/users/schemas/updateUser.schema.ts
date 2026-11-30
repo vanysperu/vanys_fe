@@ -1,9 +1,10 @@
 import { z } from 'zod';
 
+import { PERU_PHONE_MESSAGE, PERU_PHONE_REGEX } from '@/lib/inputRestrictions';
+
 // Mismo criterio que createUser.schema.ts / backend (user.validator.ts).
 const NAME_REGEX = /^[A-Za-zÀ-ÖØ-öø-ÿ\s'.-]+$/;
-// 6 a 9 dígitos (pedido explícito del usuario, antes aceptaba hasta 15).
-const PHONE_REGEX = /^[0-9]{6,9}$/;
+// Teléfono: celular de 9 dígitos, como clientes (29-nov; antes 6 a 9).
 
 // Mismas reglas EXACTAS por tipo de documento que createUser.schema.ts —
 // antes acá solo había un tope genérico de 12, sin importar el tipo.
@@ -35,7 +36,7 @@ export const updateUserSchema = z
     document_type: z.number().optional(),
     document_number: z.string().max(12, 'Máximo 12 caracteres').optional(),
     date_of_birth: z.string().optional(),
-    phone_number: z.string().regex(PHONE_REGEX, 'El teléfono debe tener entre 6 y 9 dígitos, solo números').optional().or(z.literal('')),
+    phone_number: z.string().regex(PERU_PHONE_REGEX, PERU_PHONE_MESSAGE).optional().or(z.literal('')),
     address: z.string().max(255, 'Máximo 255 caracteres').optional(),
     gender: z.number().optional(),
     roleId: z.number().optional(),

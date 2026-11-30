@@ -219,6 +219,13 @@ function LessonRunner({ lesson, active }: { lesson: TutorialLesson; active: Acti
         }
         return;
       }
+      // El paso esperaba que apareciera una ventana y ya está (el bucle la revisa
+      // cada 150 ms y todavía no la vio): tocar adentro vale y el paso avanza ya.
+      // Antes ese primer toque rápido quedaba bloqueado (visto en el E2E, 29-nov).
+      if (step.done.kind === 'appear' && findTarget(step.done.target)?.contains(node)) {
+        advance();
+        return;
+      }
       event.preventDefault();
       event.stopImmediatePropagation();
       if (event.type === 'pointerdown' || event.type === 'touchstart') setBlockedTouches((count) => count + 1);

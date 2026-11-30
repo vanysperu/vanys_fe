@@ -1,4 +1,4 @@
-import { Eye, FileText, ListChecks, RefreshCw, Search, Upload } from 'lucide-react';
+import { Eye, FileText, FileX, ListChecks, RefreshCw, Search, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -7,7 +7,8 @@ import { InvoiceFileDialog } from '@/modules/invoices/components/InvoiceFileDial
 import { InvoicePurchasesDialog } from '@/modules/invoices/components/InvoicePurchasesDialog';
 import { PendingPurchasesTab } from '@/modules/invoices/components/PendingPurchasesTab';
 import { UploadInvoiceDialog } from '@/modules/invoices/components/UploadInvoiceDialog';
-import { useInvoices, useRetryInvoiceDrive } from '@/modules/invoices/hooks/useInvoices';
+import { useInvoices, useMarkInvoiceNotObtained, useRetryInvoiceDrive } from '@/modules/invoices/hooks/useInvoices';
+import { ConfirmDialog } from '@/presentation/components/shared/ConfirmDialog';
 import {
   DRIVE_STATUS_LABEL,
   INVOICE_TYPE_LABEL,
@@ -77,6 +78,10 @@ export function InvoicesPage() {
   const canRemovePurchase = usePermissionButton('invoice.removePurchase.button');
   const canEditDetails = usePermissionButton('invoice.details.button');
   const canManagePurchases = canLink || canRemovePurchase || canEditDetails;
+  // "No se consiguió la factura" (pedido del usuario, 29-nov).
+  const canMarkNotObtained = usePermissionButton('invoice.notObtained.button');
+  const [notObtained, setNotObtained] = useState<Invoice | null>(null);
+  const { mutate: markNotObtained } = useMarkInvoiceNotObtained();
 
   const listParams: InvoiceListParams = {
     page,
@@ -279,6 +284,18 @@ export function InvoicesPage() {
                     <Eye className="size-3.5" />
                   </button>
                 )}
+                {/* Factura de compra sin archivo que nunca se consiguió (29-nov): se quita y deja de contar para el IGV. */}
+                {canMarkNotObtained && row.type === 'purchase' && !row.has_file && (
+                  <button
+                    type="button"
+                    title="No se consiguió la factura"
+                    onClick={() => setNotObtained(row)}
+                    className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                    data-testid={`invoice-not-obtained-${row.id}`}
+                  >
+                    <FileX className="size-3.5" />
+                  </button>
+                )}
                 {canUpload && (
                   <button
                     type="button"
@@ -333,6 +350,28 @@ export function InvoicesPage() {
 
       <UploadInvoiceDialog invoice={uploading} onClose={() => setUploading(null)} />
       <InvoicePurchasesDialog invoice={managing} onClose={() => setManagingId(null)} />
+      <ConfirmDialog
+        open={notObtained !== null}
+        onOpenChange={(open) => !open && setNotObtained(null)}
+        title="¿No se consiguió la factura?"
+        description={
+          notObtained
+            ? `${notObtained.series_number ? `La factura ${notObtained.series_number}` : `La factura #${notObtained.id}`} se quita: sus compras quedan sin factura y ya no se toman en cuenta para el IGV del mes. Queda anotado en el historial de la cotización.`
+            : ''
+        }
+        confirmLabel="Sí, no se consiguió"
+        variant="destructive"
+        onConfirm={() => {
+          if (!notObtained) return;
+          markNotObtained(notObtained.id, {
+            onSuccess: () => {
+              toast.success('Listo: la factura se quitó y sus compras ya no cuentan para el IGV');
+              setNotObtained(null);
+            },
+            onError: (error) => toast.error((error as ApiClientError).message ?? 'No se pudo guardar'),
+          });
+        }}
+      />
       <InvoiceFileDialog invoice={viewing} onClose={() => setViewing(null)} />
     </div>
   );

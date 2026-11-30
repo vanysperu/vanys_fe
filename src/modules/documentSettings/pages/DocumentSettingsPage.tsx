@@ -186,10 +186,11 @@ function CompanyBrandingCard({ companyId }: { companyId?: number }) {
           </div>
           <div className="space-y-1">
             <Label htmlFor="phone">Teléfono</Label>
+            {/* Sin maxLength: el filtro ya pone el tope, y así un número pegado
+                con espacios no se corta antes de limpiarse (29-nov). */}
             <Input
               id="phone"
               inputMode="numeric"
-              maxLength={COMPANY_PHONE_MAX_DIGITS}
               {...withInputFilter(register('phone'), digitsFilter(COMPANY_PHONE_MAX_DIGITS))}
             />
             {errors.phone && <p className="text-xs text-destructive">{errors.phone.message}</p>}

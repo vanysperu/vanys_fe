@@ -472,6 +472,8 @@ test.describe('Modo enseñanza: todos los módulos', () => {
     await expectStep(gestor, 'Registra un ingreso');
     await gestor.locator('main').getByRole('button', { name: 'Ingreso', exact: true }).click();
     const dialog = gestor.getByRole('dialog', { name: 'Nuevo ingreso' });
+    // Como una persona: primero ve el paso nuevo, después toca.
+    await expectStep(gestor, 'Qué entra y a qué almacén');
     await dialog.getByRole('combobox', { name: 'Almacén' }).click();
     await gestor.getByRole('option', { name: /Almacén principal/ }).click();
     await dialog.getByRole('combobox', { name: 'Motivo' }).click();

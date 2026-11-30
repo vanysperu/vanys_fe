@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 
 import type { ApiClientError } from '@/config/api.types';
 import { IMAGE_INPUT_ACCEPT, IMAGE_UPLOAD_HINT, validateImageFile } from '@/lib/imageUpload';
-import { digitsFilter, withInputFilter } from '@/lib/inputRestrictions';
+import { peruPhoneFilter, withInputFilter } from '@/lib/inputRestrictions';
 import { buildAssetUrl } from '@/lib/utils';
 import { useUpdatePaymentAccount, useUploadCompanyAsset } from '@/modules/documentSettings/hooks/useDocumentSettings';
 import {
@@ -14,7 +14,6 @@ import {
   CCI_DIGITS,
   createPaymentAccountSchema,
   isMobileWallet,
-  MOBILE_WALLET_DIGITS,
   type CreatePaymentAccountFormValues,
 } from '@/modules/documentSettings/schemas/documentSettings.schema';
 import { useCreateVariableGeneral } from '@/modules/variableGeneral/hooks/useVariableGeneral';
@@ -70,12 +69,13 @@ export function PaymentAccountForm({ account, companyId, onDone }: PaymentAccoun
 
   const fieldId = (name: string) => `account-${name}-${account?.id ?? 'new'}`;
   const qrPreview = removeQr ? null : (pendingQrPath ?? account?.ref2 ?? null);
-  // Yape o Plin: el campo solo deja escribir los dígitos de un celular.
+  // Yape o Plin: el campo solo deja escribir los 9 dígitos de un celular, y
+  // limpia lo pegado desde WhatsApp ("+51 987 654 321"). Sin maxLength: cortaba
+  // lo pegado antes de limpiarlo (29-nov).
   const walletNumberProps = isMobileWallet(watch('prefix_id'))
     ? {
-        ...withInputFilter(register('ref1'), digitsFilter(MOBILE_WALLET_DIGITS)),
+        ...withInputFilter(register('ref1'), peruPhoneFilter),
         inputMode: 'numeric' as const,
-        maxLength: MOBILE_WALLET_DIGITS,
       }
     : register('ref1');
 

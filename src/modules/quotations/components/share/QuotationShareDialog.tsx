@@ -1,5 +1,6 @@
 import { Mail, MessageCircle } from 'lucide-react';
 
+import { SYSTEM_CREDIT } from '@/lib/branding';
 import { formatDate } from '@/lib/dateUtils';
 import { formatSoles } from '@/lib/money';
 import { PublicLinkPanel } from '@/modules/quotations/components/share/PublicLinkPanel';
@@ -38,9 +39,10 @@ export function QuotationShareDialog({ quotation, open, onClose }: QuotationShar
   const validUntil = quotation.valid_until ? formatDate(quotation.valid_until) : null;
   const companyName = access?.companyName ?? '';
 
+  // Al final, el crédito del sistema (pedido del usuario, 29-nov).
   const whatsappMessage = (url: string) =>
-    `Hola ${firstName}, te enviamos la cotización ${code} por ${total}${validUntil ? `, válida hasta el ${validUntil}` : ''}. Puedes verla aquí: ${url}`;
-  const emailMessage = `Hola ${clientName},\n\nTe enviamos la cotización ${code} por ${total}. Puedes verla en línea o en el PDF adjunto.\n\nQuedamos atentos a tus comentarios.`;
+    `Hola ${firstName}, te enviamos la cotización ${code} por ${total}${validUntil ? `, válida hasta el ${validUntil}` : ''}. Puedes verla aquí: ${url}\n\n_${SYSTEM_CREDIT}_`;
+  const emailMessage = `Hola ${clientName},\n\nTe enviamos la cotización ${code} por ${total}. Puedes verla en línea o en el PDF adjunto.\n\nQuedamos atentos a tus comentarios.\n\n${SYSTEM_CREDIT}`;
   const defaultTab = canWhatsapp ? 'whatsapp' : 'email';
 
   return (

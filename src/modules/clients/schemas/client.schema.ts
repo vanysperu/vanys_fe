@@ -1,15 +1,13 @@
 import { z } from 'zod';
 
 import { addDocumentNumberIssues } from '@/lib/documentType';
+import { PERU_PHONE_MESSAGE, PERU_PHONE_REGEX } from '@/lib/inputRestrictions';
 
 // Solo letras/espacios/acentos — pedido explícito del usuario: "me permite
 // colocar números en letras y letras en número". Incluye ñ/Ñ y tildes.
 const NAME_REGEX = /^[A-Za-zÀ-ÖØ-öø-ÿ\s'.-]+$/;
-// 6 a 9 dígitos, solo números (ni espacios ni guiones) — mismo pedido:
-// "no tiene un mínimo de 6 y máximo de 9 para lo que es el teléfono".
-const PHONE_REGEX = /^\d{6,9}$/;
-// Tope que usan los inputs para no dejar escribir de más.
-export const PHONE_MAX_DIGITS = 9;
+// Teléfono: celular de exactamente 9 dígitos (29-nov; antes 6 a 9). El campo
+// limpia lo pegado desde WhatsApp (peruPhoneFilter).
 
 export const createClientSchema = z
   .object({
@@ -24,7 +22,7 @@ export const createClientSchema = z
     email: z.string().email('Email inválido').optional().or(z.literal('')),
     phone: z
       .string()
-      .regex(PHONE_REGEX, 'El teléfono debe tener entre 6 y 9 dígitos, solo números')
+      .regex(PERU_PHONE_REGEX, PERU_PHONE_MESSAGE)
       .optional()
       .or(z.literal('')),
     address: z.string().max(255, 'Máximo 255 caracteres').optional(),

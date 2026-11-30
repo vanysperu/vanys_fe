@@ -1,12 +1,15 @@
-import { FileText, Search } from 'lucide-react';
+import { FileText, FileX, Search } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 
+import type { ApiClientError } from '@/config/api.types';
 import { formatDate } from '@/lib/dateUtils';
 import { LinkInvoiceDialog } from '@/modules/invoices/components/LinkInvoiceDialog';
-import { usePendingPurchases } from '@/modules/invoices/hooks/useInvoices';
+import { useMarkPurchaseInvoiceNotObtained, usePendingPurchases } from '@/modules/invoices/hooks/useInvoices';
 import type { PendingPurchase } from '@/modules/invoices/types/invoice.types';
 import { formatMoney } from '@/modules/moneyCorrections/utils/correctionChanges';
 import { useBusinessUnits } from '@/modules/platform/hooks/useBusinessUnits';
+import { ConfirmDialog } from '@/presentation/components/shared/ConfirmDialog';
 import { DataTable } from '@/presentation/components/shared/DataTable';
 import { DateRangeFilter, type DateRangeValue } from '@/presentation/components/shared/DateRangeFilter';
 import { FilterSelect } from '@/presentation/components/shared/FilterSelect';
@@ -44,6 +47,10 @@ export function PendingPurchasesTab({ companyId }: PendingPurchasesTabProps) {
 
   const { data: access } = useAccess();
   const canLink = usePermissionButton('invoice.link.button');
+  // "No se consiguió la factura" (pedido del usuario, 29-nov).
+  const canMarkNotObtained = usePermissionButton('invoice.purchaseNotObtained.button');
+  const [notObtained, setNotObtained] = useState<PendingPurchase | null>(null);
+  const { mutate: markNotObtained } = useMarkPurchaseInvoiceNotObtained();
   // Mismo criterio que Cotizaciones: el filtro de tienda solo sirve a quien no está limitado a una.
   const canFilterByStore = !access?.isSystem && Boolean(access?.modules.includes('platform'));
   const { data: businessUnits } = useBusinessUnits({ page: 1, limit: 100 }, { enabled: canFilterByStore });
@@ -171,6 +178,27 @@ export function PendingPurchasesTab({ companyId }: PendingPurchasesTabProps) {
               row.invoice_status === 'pending' ? <Badge variant="warning">Llega después</Badge> : <Badge variant="muted">No lleva</Badge>,
           },
           { header: 'Monto', align: 'right', cell: (row) => <span className="tabular-nums">{formatMoney(row.amount)}</span> },
+          ...(canMarkNotObtained
+            ? [
+                {
+                  header: '',
+                  align: 'right' as const,
+                  cell: (row: PendingPurchase) =>
+                    row.invoice_status === 'pending' ? (
+                      <button
+                        type="button"
+                        title="No se consiguió la factura"
+                        aria-label={`No se consiguió la factura de ${purchaseLabel(row)}`}
+                        onClick={() => setNotObtained(row)}
+                        className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                        data-testid={`purchase-not-obtained-${row.purchase_id}`}
+                      >
+                        <FileX className="size-4" />
+                      </button>
+                    ) : null,
+                },
+              ]
+            : []),
         ]}
         rows={rows}
         rowKey={(row) => row.purchase_id}
@@ -190,6 +218,30 @@ export function PendingPurchasesTab({ companyId }: PendingPurchasesTabProps) {
           }}
         />
       )}
+
+      <ConfirmDialog
+        open={notObtained !== null}
+        onOpenChange={(open) => !open && setNotObtained(null)}
+        title="¿No se consiguió la factura?"
+        description={
+          notObtained
+            ? `${purchaseLabel(notObtained)}: la compra queda sin factura, sale de esta lista y no se toma en cuenta para el IGV. Queda anotado en el historial de la cotización.`
+            : ''
+        }
+        confirmLabel="Sí, no se consiguió"
+        onConfirm={() => {
+          if (!notObtained) return;
+          const row = notObtained;
+          markNotObtained(row.purchase_id, {
+            onSuccess: () => {
+              toast.success('Listo: la compra quedó sin factura');
+              toggle(row, false);
+              setNotObtained(null);
+            },
+            onError: (error) => toast.error((error as ApiClientError).message ?? 'No se pudo guardar'),
+          });
+        }}
+      />
 
       <LinkInvoiceDialog
         open={linking}

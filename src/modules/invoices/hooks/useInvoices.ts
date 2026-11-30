@@ -9,11 +9,14 @@ import {
   getPendingPurchases,
   getPurchaseInvoiceCandidates,
   linkPurchases,
+  markInvoiceNotObtained,
+  markPurchaseInvoiceNotObtained,
   removeInvoicePurchase,
   retryInvoiceDrive,
   updateInvoiceDetails,
   uploadInvoiceFile,
 } from '@/modules/invoices/api/invoices.api';
+import { cashMovementsKeys } from '@/modules/cashMovements/hooks/cashMovements.keys';
 import { invoicesKeys } from '@/modules/invoices/hooks/invoices.keys';
 import type { InvoiceListParams, PendingPurchaseParams } from '@/modules/invoices/types/invoice.types';
 import { purchaseOrderKeys } from '@/modules/purchaseOrders/hooks/purchaseOrder.keys';
@@ -48,6 +51,32 @@ export function useLinkPurchases() {
 export function useRemoveInvoicePurchase() {
   const invalidate = useInvalidateInvoiceLinks();
   return useMutation({ mutationFn: removeInvoicePurchase, onSuccess: invalidate });
+}
+
+// "No se consiguió la factura" (29-nov). Cambia el IGV de compras del mes: se
+// refresca también lo de Caja.
+export function useMarkPurchaseInvoiceNotObtained() {
+  const invalidate = useInvalidateInvoiceLinks();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: markPurchaseInvoiceNotObtained,
+    onSuccess: () => {
+      invalidate();
+      queryClient.invalidateQueries({ queryKey: cashMovementsKeys.all });
+    },
+  });
+}
+
+export function useMarkInvoiceNotObtained() {
+  const invalidate = useInvalidateInvoiceLinks();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: markInvoiceNotObtained,
+    onSuccess: () => {
+      invalidate();
+      queryClient.invalidateQueries({ queryKey: cashMovementsKeys.all });
+    },
+  });
 }
 
 export function useUpdateInvoiceDetails() {

@@ -21,6 +21,27 @@ export const digitsFilter =
     return maxLength ? digits.slice(0, maxLength) : digits;
   };
 
+// Celular peruano (también Yape/Plin): exactamente 9 dígitos (pedido del
+// usuario, 29-nov: "limita a que sea máximo y mínimo 9 dígitos").
+export const PERU_PHONE_DIGITS = 9;
+export const PERU_PHONE_REGEX = /^\d{9}$/;
+export const PERU_PHONE_MESSAGE = 'El celular debe tener 9 dígitos';
+
+// Número pegado tal cual desde WhatsApp ("+51 987 654 321", "987-654-321",
+// "(51) 987654321"): se quitan espacios, guiones, paréntesis y el código de
+// Perú (51 o 0051), y queda en 9 dígitos. Antes el <input> tenía maxLength=9
+// y el navegador cortaba lo pegado ANTES de limpiarlo ("987 654 3" → 7
+// dígitos): así quedaron guardados teléfonos incompletos. Por eso los campos
+// con este filtro NO llevan maxLength.
+const PERU_COUNTRY_PREFIXES = ['0051', '51'];
+
+export const peruPhoneFilter: InputFilter = (raw) => {
+  const digits = raw.replace(/\D/g, '');
+  // El código de país solo se quita si sobra (más de 9 dígitos).
+  const prefix = digits.length > PERU_PHONE_DIGITS ? PERU_COUNTRY_PREFIXES.find((code) => digits.startsWith(code)) : undefined;
+  return digits.slice(prefix?.length ?? 0).slice(0, PERU_PHONE_DIGITS);
+};
+
 export const maxLengthFilter =
   (maxLength: number): InputFilter =>
   (raw) =>

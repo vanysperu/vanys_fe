@@ -6,9 +6,9 @@ import { toast } from 'sonner';
 
 import type { ApiClientError } from '@/config/api.types';
 import { documentNumberMaxLength, documentNumberOnlyDigits } from '@/lib/documentType';
-import { digitsFilter, maxLengthFilter, withInputFilter } from '@/lib/inputRestrictions';
+import { digitsFilter, maxLengthFilter, peruPhoneFilter, withInputFilter } from '@/lib/inputRestrictions';
 import { useCreateClient, useUpdateClient } from '@/modules/clients/hooks/useClients';
-import { createClientSchema, PHONE_MAX_DIGITS, type CreateClientFormValues } from '@/modules/clients/schemas/client.schema';
+import { createClientSchema, type CreateClientFormValues } from '@/modules/clients/schemas/client.schema';
 import type { Client } from '@/modules/clients/types/client.types';
 import { CompanyStoreFields } from '@/modules/platform/components/CompanyStoreFields';
 import { useCatalog } from '@/modules/users/hooks/useCreateUser';
@@ -179,14 +179,14 @@ export function ClientFormDialog({
             </div>
             <div className="space-y-2">
               <Label htmlFor={fieldId('phone')}>Teléfono</Label>
-              {/* Solo dígitos y máximo 9 mientras se escribe; el mínimo de 6
-                  se avisa con el mensaje de abajo. Antes este error no se
-                  mostraba y el guardado se bloqueaba sin decir por qué. */}
+              {/* Celular de 9 dígitos. Lo pegado desde WhatsApp ("+51 987 654
+                  321") se limpia solo; sin maxLength, que cortaba lo pegado
+                  antes de limpiarlo (29-nov). */}
               <Input
                 id={fieldId('phone')}
                 inputMode="numeric"
-                maxLength={PHONE_MAX_DIGITS}
-                {...withInputFilter(register('phone'), digitsFilter(PHONE_MAX_DIGITS))}
+                placeholder="987654321"
+                {...withInputFilter(register('phone'), peruPhoneFilter)}
               />
               {errors.phone && <p className="text-sm text-destructive">{errors.phone.message}</p>}
             </div>
@@ -225,9 +225,10 @@ export function ClientFormDialog({
               {/* Mismas reglas EXACTAS por tipo que Usuarios (lib/documentType.ts)
                   — antes era un texto libre sin tope real, permitía letras y
                   más de 12 dígitos sin avisar (bug reportado por QA). */}
+              {/* Sin maxLength: el filtro ya pone el tope, y así un número pegado
+                  con espacios no se corta antes de limpiarse (29-nov). */}
               <Input
                 id={fieldId('document_number')}
-                maxLength={documentNumberMaxLength(watch('document_type'))}
                 {...withInputFilter(
                   register('document_number'),
                   documentNumberOnlyDigits(watch('document_type'))

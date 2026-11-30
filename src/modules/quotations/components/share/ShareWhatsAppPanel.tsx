@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 
 import { downloadBlob } from '@/lib/downloadBlob';
+import { PERU_PHONE_DIGITS, peruPhoneFilter } from '@/lib/inputRestrictions';
 import { buildWhatsAppLink, toWhatsAppPhone } from '@/lib/whatsapp';
 import { downloadQuotationPdf } from '@/modules/quotations/api/quotations.api';
 import { useLogWhatsappShare } from '@/modules/quotations/hooks/useQuotationShare';
@@ -36,12 +37,13 @@ const canSharePdfFile = (): boolean => {
 // vez: el archivo y el mensaje con el enlace (investigado el 21-nov; mandarlo
 // sin que nadie toque nada solo se puede con la API de WhatsApp Business, de pago).
 export function ShareWhatsAppPanel({ quotationId, quotationCode, defaultPhone, defaultMessage, linkEnabled }: ShareWhatsAppPanelProps) {
-  const [phone, setPhone] = useState(defaultPhone ?? '');
+  // Celular de 9 dígitos; lo pegado desde WhatsApp ("+51 987 654 321") se limpia solo (29-nov).
+  const [phone, setPhone] = useState(peruPhoneFilter(defaultPhone ?? ''));
   const [message, setMessage] = useState(defaultMessage);
   const [isSharingFile, setIsSharingFile] = useState(false);
   const { mutate: logShare } = useLogWhatsappShare(quotationId);
-  const normalizedPhone = toWhatsAppPhone(phone);
-  const phoneInvalid = phone.trim() !== '' && !normalizedPhone;
+  const normalizedPhone = phone.length === PERU_PHONE_DIGITS ? toWhatsAppPhone(phone) : null;
+  const phoneInvalid = phone !== '' && !normalizedPhone;
 
   const fileShareSupported = canSharePdfFile();
   const [isDownloading, setIsDownloading] = useState(false);
@@ -82,14 +84,14 @@ export function ShareWhatsAppPanel({ quotationId, quotationCode, defaultPhone, d
         </Label>
         <Input
           id="share-whatsapp-phone"
-          inputMode="tel"
-          placeholder="987 654 321"
+          inputMode="numeric"
+          placeholder="987654321"
           value={phone}
-          onChange={(event) => setPhone(event.target.value)}
+          onChange={(event) => setPhone(peruPhoneFilter(event.target.value))}
         />
         <p className={phoneInvalid ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}>
           {phoneInvalid
-            ? 'Número no válido: escribe los 9 dígitos del celular (o con el código de país).'
+            ? 'Número no válido: el celular debe tener 9 dígitos y empezar con 9.'
             : 'Sin número, WhatsApp te deja elegir el chat.'}
         </p>
       </div>

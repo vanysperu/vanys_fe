@@ -45,6 +45,20 @@ export async function removeInvoicePurchase({ invoiceId, purchaseId }: { invoice
   return response.data.data;
 }
 
+// "No se consiguió la factura" (29-nov): la compra de la bandeja queda sin factura.
+export async function markPurchaseInvoiceNotObtained(purchaseId: number): Promise<{ purchase_id: number }> {
+  const response = await apiClient.put<ApiResponse<{ purchase_id: number }>>(`/invoice/pending-purchases/${purchaseId}/not-obtained`);
+  if (!response.data.success) throw response.data;
+  return response.data.data;
+}
+
+// "No se consiguió la factura" de una factura sin archivo: se quita con sus compras.
+export async function markInvoiceNotObtained(invoiceId: number): Promise<{ purchases: number }> {
+  const response = await apiClient.put<ApiResponse<{ purchases: number }>>(`/invoice/${invoiceId}/not-obtained`);
+  if (!response.data.success) throw response.data;
+  return response.data.data;
+}
+
 export async function updateInvoiceDetails({
   invoiceId,
   dto,

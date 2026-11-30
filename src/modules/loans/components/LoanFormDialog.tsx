@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import type { ApiClientError } from '@/config/api.types';
-import { DECIMAL_INPUT_STEP } from '@/lib/inputRestrictions';
+import { DECIMAL_INPUT_STEP, peruPhoneFilter, withInputFilter } from '@/lib/inputRestrictions';
 import { formatSoles } from '@/lib/money';
 import { useCashPeriodStatus } from '@/modules/cashClosings/hooks/useCashClosings';
 import { lockedDatesExcept } from '@/modules/cashClosings/utils/period';
@@ -203,7 +203,7 @@ export function LoanFormDialog({ loan, onClose }: LoanFormDialogProps) {
             </div>
             <div className="space-y-2">
               <Label htmlFor="loan-phone">Celular (opcional)</Label>
-              <Input id="loan-phone" inputMode="tel" maxLength={20} {...register('borrower_phone')} />
+              <Input id="loan-phone" inputMode="numeric" placeholder="987654321" {...withInputFilter(register('borrower_phone'), peruPhoneFilter)} />
             </div>
           </div>
 

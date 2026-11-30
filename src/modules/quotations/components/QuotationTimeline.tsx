@@ -1,4 +1,4 @@
-import { ArrowRightLeft, Ban, CircleDollarSign, Eye, FilePlus, FileText, ImageMinus, ImagePlus, Link2, Mail, MessageCircle, Pencil, Receipt, RotateCcw, ShieldAlert, ShoppingCart, Truck, Undo2, Workflow } from 'lucide-react';
+import { ArrowRightLeft, Ban, CircleDollarSign, Eye, FilePlus, FileText, FileX, ImageMinus, ImagePlus, Link2, Mail, MessageCircle, Pencil, Receipt, RotateCcw, ShieldAlert, ShoppingCart, Truck, Undo2, Workflow } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 import type { QuotationEvent, QuotationEventAction } from '@/modules/quotations/types/quotation.types';
@@ -29,6 +29,7 @@ const EVENT_STYLE: Record<QuotationEventAction, { icon: LucideIcon; tag: string;
   viewed_by_client: { icon: Eye, fg: '#5B3FD6', bg: '#EFEBFF', tag: 'Vista del cliente' },
   purchase_invoice_linked: { icon: FileText, fg: '#1F5FC0', bg: '#E6EEFB', tag: 'Factura' },
   purchase_invoice_unlinked: { icon: FileText, fg: '#4B4D58', bg: '#EEEEF1', tag: 'Factura quitada' },
+  purchase_invoice_not_obtained: { icon: FileX, fg: '#B45309', bg: '#FEF3D7', tag: 'Factura no conseguida' },
   dispatch_guide_registered: { icon: Truck, fg: '#1F8A5F', bg: '#E6F5EE', tag: 'Guía de remisión' },
   dispatch_guide_voided: { icon: Truck, fg: '#4B4D58', bg: '#EEEEF1', tag: 'Guía anulada' },
   item_excluded: { icon: Ban, fg: '#B4231F', bg: '#FBE9E8', tag: 'No aceptado' },

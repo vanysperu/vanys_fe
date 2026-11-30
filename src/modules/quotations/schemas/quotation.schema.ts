@@ -33,7 +33,8 @@ export const quotationItemSchema = z
     // unitario final). Que el precio final sea menor al de lista se revisa en
     // vivo en el formulario y lo revalida el backend.
     discount_type: z.enum(['percent', 'final_price']).optional(),
-    discount_value: z.number().positive('Debe ser mayor a 0').optional(),
+    // 0 vale para "queda en S/ 0.00" (gratis); el % se revisa abajo (más de 0 y hasta 100).
+    discount_value: z.number().min(0, 'No puede ser negativo').optional(),
   })
   .refine((data) => data.pricing_mode !== 'custom' || data.custom_price != null, {
     message: 'Ingresa el precio personalizado',
@@ -43,8 +44,9 @@ export const quotationItemSchema = z
     message: 'Indica el descuento',
     path: ['discount_value'],
   })
-  .refine((data) => data.discount_type !== 'percent' || (data.discount_value ?? 0) < 100, {
-    message: 'Debe ser menor a 100%',
+  // Hasta 100 % (pedido del usuario, 29-nov): el producto puede ir gratis.
+  .refine((data) => data.discount_type !== 'percent' || ((data.discount_value ?? 0) > 0 && (data.discount_value ?? 0) <= 100), {
+    message: 'Debe ser más de 0% y hasta 100%',
     path: ['discount_value'],
   });
 

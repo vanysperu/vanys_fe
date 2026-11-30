@@ -384,6 +384,8 @@ export type QuotationEventAction =
   // Factura de una compra vinculada o quitada (Sprint 2, ítem 3).
   | 'purchase_invoice_linked'
   | 'purchase_invoice_unlinked'
+  // "No se consiguió la factura" (29-nov).
+  | 'purchase_invoice_not_obtained'
   // Guía de remisión registrada o anulada (Sprint 2, ítem 1).
   | 'dispatch_guide_registered'
   | 'dispatch_guide_voided'

@@ -18,7 +18,7 @@ import type { User } from '@/modules/users/types/user.types';
 import { DataTable } from '@/presentation/components/shared/DataTable';
 import { DateField } from '@/presentation/components/shared/DateField';
 import { disableAfter } from '@/presentation/components/shared/ui/calendar';
-import { digitsFilter, lettersFilter, maxLengthFilter, withInputFilter } from '@/lib/inputRestrictions';
+import { digitsFilter, lettersFilter, maxLengthFilter, peruPhoneFilter, withInputFilter } from '@/lib/inputRestrictions';
 import { documentNumberMaxLength, documentNumberOnlyDigits } from '@/lib/documentType';
 import { PageHeader } from '@/presentation/components/shared/PageHeader';
 import { DateRangeFilter, type DateRangeValue } from '@/presentation/components/shared/DateRangeFilter';
@@ -461,7 +461,6 @@ function CreateUserDialog() {
                 <Label htmlFor="document_number">N° de documento</Label>
                 <Input
                   id="document_number"
-                  maxLength={12}
                   {...withInputFilter(
                     register('document_number', {
                       onBlur: () => setValue('document_type', watch('document_type'), { shouldValidate: true }),
@@ -497,7 +496,7 @@ function CreateUserDialog() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="phone_number">Teléfono</Label>
-                <Input id="phone_number" maxLength={9} {...withInputFilter(register('phone_number'), digitsFilter(9))} />
+                <Input id="phone_number" inputMode="numeric" placeholder="987654321" {...withInputFilter(register('phone_number'), peruPhoneFilter)} />
                 {errors.phone_number && <p className="text-sm text-destructive">{errors.phone_number.message}</p>}
               </div>
             </div>
@@ -751,7 +750,6 @@ function EditUserDialog({ user, onClose }: { user: User; onClose: () => void }) 
               <Label htmlFor="edit-document_number">N° de documento</Label>
               <Input
                 id="edit-document_number"
-                maxLength={12}
                 {...withInputFilter(register('document_number'), documentNumberFilter(watch('document_type')))}
               />
               {errors.document_number && (
@@ -781,7 +779,7 @@ function EditUserDialog({ user, onClose }: { user: User; onClose: () => void }) 
             </div>
             <div className="space-y-2">
               <Label htmlFor="edit-phone_number">Teléfono</Label>
-              <Input id="edit-phone_number" maxLength={9} {...withInputFilter(register('phone_number'), digitsFilter(9))} />
+              <Input id="edit-phone_number" inputMode="numeric" placeholder="987654321" {...withInputFilter(register('phone_number'), peruPhoneFilter)} />
               {errors.phone_number && <p className="text-sm text-destructive">{errors.phone_number.message}</p>}
             </div>
           </div>

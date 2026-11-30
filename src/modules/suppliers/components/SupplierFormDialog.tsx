@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 
 import type { ApiClientError } from '@/config/api.types';
 import { documentNumberMaxLength, documentNumberOnlyDigits } from '@/lib/documentType';
-import { digitsFilter, maxLengthFilter, withInputFilter } from '@/lib/inputRestrictions';
+import { digitsFilter, maxLengthFilter, peruPhoneFilter, withInputFilter } from '@/lib/inputRestrictions';
 import { CompanyStoreFields } from '@/modules/platform/components/CompanyStoreFields';
 import { useCreateSupplier, useUpdateSupplier } from '@/modules/suppliers/hooks/useSuppliers';
 import { supplierSchema, type SupplierFormValues } from '@/modules/suppliers/schemas/supplier.schema';
@@ -203,7 +203,6 @@ export function SupplierFormDialog({ supplier, onClose, fixedCompanyId, onCreate
               <Label htmlFor={fieldId('supplier-document-number')}>N° de documento</Label>
               <Input
                 id={fieldId('supplier-document-number')}
-                maxLength={documentNumberMaxLength(documentType)}
                 {...withInputFilter(
                   register('document_number'),
                   documentNumberOnlyDigits(documentType)
@@ -223,7 +222,7 @@ export function SupplierFormDialog({ supplier, onClose, fixedCompanyId, onCreate
             </div>
             <div className="space-y-2">
               <Label htmlFor={fieldId('supplier-phone')}>Teléfono</Label>
-              <Input id={fieldId('supplier-phone')} inputMode="tel" maxLength={20} {...register('phone')} />
+              <Input id={fieldId('supplier-phone')} inputMode="numeric" placeholder="987654321" {...withInputFilter(register('phone'), peruPhoneFilter)} />
               {errors.phone && <p className="text-sm text-destructive">{errors.phone.message}</p>}
             </div>
           </div>

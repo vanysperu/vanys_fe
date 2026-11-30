@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { PERU_PHONE_MESSAGE, PERU_PHONE_REGEX } from '@/lib/inputRestrictions';
 import { moneyAmountSchema } from '@/lib/moneySchema';
 import { createCashMovementSchema } from '@/modules/cashMovements/schemas/cashMovement.schema';
 
@@ -11,7 +12,8 @@ export const loanSchema = z
     business_unit_id: z.number().optional(),
     borrower_name: z.string().trim().min(1, 'Escribe a quién se le prestó').max(150, 'Máximo 150 caracteres'),
     borrower_document: z.string().max(20, 'Máximo 20 caracteres').optional(),
-    borrower_phone: z.string().max(20, 'Máximo 20 caracteres').optional(),
+    // Celular de 9 dígitos (29-nov; antes texto libre de hasta 20).
+    borrower_phone: z.string().regex(PERU_PHONE_REGEX, PERU_PHONE_MESSAGE).optional().or(z.literal('')),
     principal: moneyAmountSchema('El monto prestado es obligatorio'),
     interest_rate: z
       .number({ error: 'Indica el interés (0 si no se cobra)' })

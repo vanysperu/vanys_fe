@@ -1,14 +1,12 @@
 import { z } from 'zod';
 
 import { addDocumentNumberIssues } from '@/lib/documentType';
+import { PERU_PHONE_MESSAGE, PERU_PHONE_REGEX } from '@/lib/inputRestrictions';
 
 // Nombre propio: solo letras/acentos/espacios/guiones — mismo criterio que
 // clients (client.schema.ts) y el backend (user.validator.ts NAME_REGEX).
 const NAME_REGEX = /^[A-Za-zÀ-ÖØ-öø-ÿ\s'.-]+$/;
-// Teléfono: 6 a 9 dígitos, solo números — mismo rango que clients
-// (pedido explícito del usuario, antes el backend/frontend de usuarios
-// aceptaban hasta 15).
-const PHONE_REGEX = /^[0-9]{6,9}$/;
+// Teléfono: celular de 9 dígitos, como clientes (29-nov; antes 6 a 9).
 
 function startOfToday(): Date {
   const now = new Date();
@@ -55,7 +53,7 @@ const baseUserSchema = z
       .refine((value) => new Date(value).getTime() <= latestAdultBirthDate().getTime(), {
         message: `El usuario debe ser mayor de edad (${MIN_AGE_YEARS} años o más)`,
       }),
-    phone_number: z.string().regex(PHONE_REGEX, 'El teléfono debe tener entre 6 y 9 dígitos, solo números').optional().or(z.literal('')),
+    phone_number: z.string().regex(PERU_PHONE_REGEX, PERU_PHONE_MESSAGE).optional().or(z.literal('')),
     address: z.string().max(255, 'Máximo 255 caracteres').optional(),
     gender: z.number({ error: 'Selecciona un género' }),
     // Todo usuario debajo de Super Administrador necesita una empresa

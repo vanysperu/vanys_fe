@@ -25,13 +25,13 @@ export function applyItemDiscount(
   value: number | undefined,
 ): DiscountResult {
   if (!type) return { unitPrice: listUnitPrice, error: null };
-  if (value == null || Number.isNaN(value) || value <= 0) return { unitPrice: listUnitPrice, error: 'Indica el descuento' };
+  if (value == null || Number.isNaN(value) || value < 0) return { unitPrice: listUnitPrice, error: 'Indica el descuento' };
 
+  // Hasta 100 % (pedido del usuario, 29-nov): el producto puede ir gratis.
   if (type === 'percent') {
-    if (value >= 100) return { unitPrice: listUnitPrice, error: 'Debe ser menor a 100%' };
-    const unitPrice = roundMoney(listUnitPrice * (1 - value / 100));
-    if (unitPrice <= 0) return { unitPrice: listUnitPrice, error: 'Quedaría en S/ 0.00' };
-    return { unitPrice, error: null };
+    if (value <= 0) return { unitPrice: listUnitPrice, error: 'Indica el descuento' };
+    if (value > 100) return { unitPrice: listUnitPrice, error: 'Máximo 100%' };
+    return { unitPrice: roundMoney(listUnitPrice * (1 - value / 100)), error: null };
   }
 
   const finalPrice = roundMoney(value);
