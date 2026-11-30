@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { ChevronRight, CircleDollarSign, Download, Eye, FileText, Receipt, ShoppingCart } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -12,9 +11,11 @@ import {
   QUOTATION_STATUS_LABEL,
   QUOTATION_STATUS_ORDER,
   type Quotation,
+  type QuotationStatus,
 } from '@/modules/quotations/types/quotation.types';
 import { EmptyState } from '@/presentation/components/shared/EmptyState';
 import { usePermissionButton } from '@/presentation/hooks/shared/useAccess';
+import { usePersistentFlags } from '@/presentation/hooks/shared/usePersistentFlags';
 import { useIsMobile } from '@/presentation/hooks/use-mobile';
 import type { ApiClientError } from '@/config/api.types';
 
@@ -39,6 +40,12 @@ interface QuotationsByStatusProps {
 // la etiqueta no se parte, así que con menos ancho pisaba la columna Total.
 const GRID_COLS = '100px_minmax(150px,1.2fr)_130px_100px_100px_100px_150px';
 
+// Preferencia de grupos abiertos/plegados (clave de este navegador).
+const OPEN_GROUPS_STORAGE_KEY = 'quotations_list_open_groups';
+// Plegados hasta que la persona los abra (pedido del usuario, 30-nov): casi
+// nunca hace falta ver lo rechazado o vencido.
+const COLLAPSED_BY_DEFAULT: ReadonlySet<QuotationStatus> = new Set<QuotationStatus>(['rejected', 'expired']);
+
 // Lista agrupada por estado, mismo componente que usan el Panel principal y
 // Cotizaciones en el spec de diseño Vanys (una sola fuente de verdad para
 // el agrupamiento, ambas vistas muestran el mismo conjunto).
@@ -50,7 +57,9 @@ const GRID_COLS = '100px_minmax(150px,1.2fr)_130px_100px_100px_100px_150px';
 // dónde terminaba un estado y empezaba el siguiente (pedido explícito del
 // usuario tras probarlo).
 export function QuotationsByStatus({ quotations, onSelect, onQuickAction, onPreviewPdf }: QuotationsByStatusProps) {
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  // Abierto/plegado de cada estado, recordado en este navegador (Panel
+  // principal y Cotizaciones comparten la preferencia).
+  const [openGroups, setGroupOpen] = usePersistentFlags(OPEN_GROUPS_STORAGE_KEY);
   const canRegisterPayment = usePermissionButton('cotizacion.payment.create.button');
   const canRegisterExpense = usePermissionButton('cotizacion.expense.create.button');
   const canCreatePurchaseOrder = usePermissionButton('purchase_order.create.button');
@@ -79,14 +88,14 @@ export function QuotationsByStatus({ quotations, onSelect, onQuickAction, onPrev
     onDownload: handleDirectDownload,
   };
 
-  // Se muestran SIEMPRE los 10 estados (aunque un grupo esté vacío) — antes
-  // se ocultaba el grupo sin cotizaciones, y eso hacía parecer que faltaban
-  // estados del flujo completo (pedido explícito del usuario tras notar que
-  // "no aparecen todos los estados").
+  // Solo los estados que tienen alguna cotización (pedido del usuario, 30-nov;
+  // antes salían siempre los 10, aunque estuvieran vacíos). El flujo completo
+  // de estados se ve en el modo Tablero.
   const groups = QUOTATION_STATUS_ORDER.map((status) => ({
     status,
     quotes: quotations.filter((q) => q.status === status),
-  }));
+  })).filter(({ quotes }) => quotes.length > 0);
+  const isGroupOpen = (status: QuotationStatus) => openGroups[status] ?? !COLLAPSED_BY_DEFAULT.has(status);
 
   if (quotations.length === 0) {
     return <EmptyState icon={FileText} title="No se encontraron cotizaciones" />;
@@ -96,7 +105,7 @@ export function QuotationsByStatus({ quotations, onSelect, onQuickAction, onPrev
     <div className="space-y-3">
       {groups.map(({ status, quotes }) => {
         const color = QUOTATION_STATUS_COLOR[status];
-        const isOpen = !collapsed[status];
+        const isOpen = isGroupOpen(status);
         const groupBalance = quotes.reduce((sum, q) => sum + (Number(q.total) - Number(q.total_paid)), 0);
 
         return (
@@ -113,7 +122,9 @@ export function QuotationsByStatus({ quotations, onSelect, onQuickAction, onPrev
                 de abajo (que sí necesita todas sus columnas) scrollea. */}
             <button
               type="button"
-              onClick={() => setCollapsed((prev) => ({ ...prev, [status]: isOpen }))}
+              onClick={() => setGroupOpen(status, !isOpen)}
+              aria-expanded={isOpen}
+              data-testid={`quotation-group-${status}`}
               className="flex w-full items-center gap-2.5 px-4 py-3 text-left transition-colors hover:brightness-95"
               style={{ background: color.bg }}
             >
@@ -141,16 +152,14 @@ export function QuotationsByStatus({ quotations, onSelect, onQuickAction, onPrev
 
             {isMobile && isOpen && (
               <div className="bg-card">
-                {quotes.length === 0 && (
-                  <div className="px-4 py-3 text-[12px] text-muted-foreground">Sin cotizaciones en este estado.</div>
-                )}
                 {quotes.map((quotation) => (
                   <QuotationMobileRow key={quotation.id} quotation={quotation} onSelect={onSelect} actionProps={actionProps} />
                 ))}
               </div>
             )}
 
-            {!isMobile && (
+            {/* Plegado: solo el encabezado del estado (antes quedaba la fila de títulos de columnas). */}
+            {!isMobile && isOpen && (
             <div className="scrollbar-thin overflow-x-auto">
               <div
                 className="grid min-w-[900px] gap-2.5 border-b bg-muted/30 px-4 py-1.5 text-[9.5px] font-bold tracking-wide text-muted-foreground uppercase"
@@ -165,11 +174,7 @@ export function QuotationsByStatus({ quotations, onSelect, onQuickAction, onPrev
                 {showActionsColumn && <span className="text-right">Acciones</span>}
               </div>
 
-              {isOpen && quotes.length === 0 && (
-                <div className="bg-card px-4 py-3 text-[12px] text-muted-foreground">Sin cotizaciones en este estado.</div>
-              )}
-
-              {isOpen && quotes.length > 0 && (
+              {quotes.length > 0 && (
                 <div className="bg-card">
                   {quotes.map((quotation) => {
                     const balance = Number(quotation.total) - Number(quotation.total_paid);

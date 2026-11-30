@@ -480,6 +480,17 @@ test.describe('Sistema completo de inicio a fin', () => {
     const cashDownload = admin.waitForEvent('download');
     await admin.getByRole('button', { name: 'Exportar Excel' }).click();
     expect((await cashDownload).suggestedFilename()).toMatch(/\.xlsx$/);
+
+    // Estado de cuenta del banco en un rango de fechas (pedido del 30-nov).
+    const balances = admin.getByTestId('cash-balances-panel');
+    const toggle = balances.getByRole('button', { name: /Mostrar|Ocultar/ }).last();
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+    await balances.getByRole('button', { name: `Estado de cuenta de ${run.bankAccountName}` }).click();
+    const statement = admin.getByRole('dialog', { name: `Estado de cuenta: ${run.bankAccountName}` });
+    const statementDownload = admin.waitForEvent('download');
+    await statement.getByRole('button', { name: 'Descargar Excel' }).click();
+    expect((await statementDownload).suggestedFilename()).toMatch(/^estado-de-cuenta-.+-\d{4}-\d{2}-01-a-\d{4}-\d{2}-\d{2}\.xlsx$/);
+    await admin.keyboard.press('Escape');
   });
 
   test('19. préstamo a una persona con su cobro, visible en Caja', async () => {
@@ -526,6 +537,25 @@ test.describe('Sistema completo de inicio a fin', () => {
     const download = admin.waitForEvent('download');
     await admin.getByRole('button', { name: 'Exportar Excel' }).click();
     expect((await download).suggestedFilename()).toMatch(/^cotizaciones-\d{4}-\d{2}-\d{2}\.xlsx$/);
+  });
+
+  test('21b. la lista muestra solo los estados con cotizaciones y recuerda los plegados', async () => {
+    await admin.goto('/cotizaciones');
+    await admin.getByRole('button', { name: 'Lista', exact: true }).click();
+    // La única cotización de la empresa ya está Finalizada: ningún otro estado aparece.
+    const finished = admin.getByTestId('quotation-group-finished');
+    await expect(finished).toHaveAttribute('aria-expanded', 'true');
+    await expect(admin.locator('[data-testid^="quotation-group-"]')).toHaveCount(1);
+    await expect(admin.getByText('Sin cotizaciones en este estado')).toHaveCount(0);
+
+    // Plegado: se recuerda al volver a entrar (en este navegador).
+    await finished.click();
+    await expect(finished).toHaveAttribute('aria-expanded', 'false');
+    await admin.reload();
+    await admin.getByRole('button', { name: 'Lista', exact: true }).click();
+    await expect(admin.getByTestId('quotation-group-finished')).toHaveAttribute('aria-expanded', 'false');
+    await admin.getByTestId('quotation-group-finished').click();
+    await expect(admin.getByTestId('quotation-group-finished')).toHaveAttribute('aria-expanded', 'true');
   });
 
   test('22. todas las vistas del admin cargan sin errores de consola', async () => {

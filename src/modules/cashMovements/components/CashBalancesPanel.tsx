@@ -1,7 +1,10 @@
-import { ChevronDown, Landmark, Wallet } from 'lucide-react';
+import { ChevronDown, FileSpreadsheet, Landmark, Wallet } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { cn } from '@/lib/utils';
+import { AccountStatementDialog, type StatementAccount } from '@/modules/cashMovements/components/AccountStatementDialog';
+import { usePermissionButton } from '@/presentation/hooks/shared/useAccess';
 import { useCashBalances } from '@/modules/cashClosings/hooks/useCashClosings';
 import { formatMoney } from '@/modules/moneyCorrections/utils/correctionChanges';
 import { Badge } from '@/presentation/components/shared/ui/badge';
@@ -25,6 +28,8 @@ export function CashBalancesPanel({ companyId, enabled, canOpenClosings }: CashB
   const { data, isLoading } = useCashBalances(companyId, { enabled });
   // Abierto/cerrado recordado en este navegador; arranca cerrado.
   const [open, toggle] = usePersistentToggle(OPEN_STORAGE_KEY);
+  const canExportStatement = usePermissionButton('cash_movement.accountStatement.export.button');
+  const [statementAccount, setStatementAccount] = useState<StatementAccount | null>(null);
 
   if (!enabled) return null;
   if (isLoading) return <Skeleton className="h-28 w-full" />;
@@ -101,6 +106,8 @@ export function CashBalancesPanel({ companyId, enabled, canOpenClosings }: CashB
         </button>
       </div>
 
+      <AccountStatementDialog account={statementAccount} companyId={companyId} onClose={() => setStatementAccount(null)} />
+
       {open && (
         <div id="cash-balances-body" className="space-y-3 border-t bg-muted/20 p-4">
           <div className="flex flex-wrap items-start justify-between gap-2">
@@ -133,12 +140,28 @@ export function CashBalancesPanel({ companyId, enabled, canOpenClosings }: CashB
                     className="space-y-1.5 rounded-lg border bg-background/60 p-3 transition-colors hover:border-primary/30"
                     data-testid="cash-balance-card"
                   >
-                    <p className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                      <AccountIcon className="size-3.5 shrink-0" />
-                      <span className="truncate" title={account.name}>
-                        {account.name}
-                      </span>
-                    </p>
+                    <div className="flex items-center gap-1.5">
+                      <p className="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                        <AccountIcon className="size-3.5 shrink-0" />
+                        <span className="truncate" title={account.name}>
+                          {account.name}
+                        </span>
+                      </p>
+                      {/* Estado de cuenta en Excel por rango de fechas (30-nov). */}
+                      {canExportStatement && (
+                        <button
+                          type="button"
+                          title="Estado de cuenta (Excel)"
+                          aria-label={`Estado de cuenta de ${account.name}`}
+                          onClick={() => setStatementAccount({ paymentAccountId: account.payment_account_id, name: account.name })}
+                          className="flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-primary transition-colors hover:bg-primary/10"
+                          data-testid={`account-statement-${account.account_key}`}
+                        >
+                          <FileSpreadsheet className="size-3.5" />
+                          Estado de cuenta
+                        </button>
+                      )}
+                    </div>
                     <p
                       className={cn(
                         'text-lg font-semibold tabular-nums',

@@ -78,6 +78,17 @@ export async function toggleCashTransferStatus(id: number): Promise<CashTransfer
   return response.data.data;
 }
 
+// Estado de cuenta de una cuenta en un rango de fechas, en Excel (30-nov).
+export async function exportAccountStatement(params: {
+  paymentAccountId: number | 'cash';
+  dateFrom: string;
+  dateTo: string;
+  companyId?: number;
+}): Promise<Blob> {
+  const response = await apiClient.get<Blob>('/cash-movement/account-statement/export', { params, responseType: 'blob' });
+  return response.data;
+}
+
 // Caja en Excel (21-nov): mismos filtros que el listado (el backend ignora
 // la página y trae todo lo filtrado).
 export async function exportCashMovements(params: CashMovementListParams): Promise<Blob> {
