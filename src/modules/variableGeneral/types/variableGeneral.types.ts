@@ -14,6 +14,9 @@ export interface VariableGeneral {
   ref3?: string | null;
   // Solo cuentas de pago: false = cuenta interna, no sale en la cotización.
   show_in_quotation: boolean;
+  // Solo cuentas de pago: true = cuenta de OTRA empresa (otro RUC) que se usó
+  // para cobrar; lo que entra ahí no cuenta para el IGV de esta (30-nov).
+  is_third_party?: boolean;
   company_id: number | null;
   is_deleted: boolean;
 }
@@ -29,6 +32,7 @@ export interface CreateVariableGeneralDto {
   // CCI de una cuenta bancaria; null o vacío = sin CCI.
   ref3?: string | null;
   show_in_quotation?: boolean;
+  is_third_party?: boolean;
   // Solo lo respeta el backend cuando el caller es is_system; ver
   // grulla_be: createVariableGeneralController.
   company_id?: number;

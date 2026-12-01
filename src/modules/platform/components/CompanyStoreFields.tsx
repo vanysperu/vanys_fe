@@ -1,5 +1,6 @@
 import { useBusinessUnits } from '@/modules/platform/hooks/useBusinessUnits';
 import { useCompanies } from '@/modules/platform/hooks/useCompanies';
+import { RequiredMark } from '@/presentation/components/shared/RequiredMark';
 import { SearchableSelect } from '@/presentation/components/shared/SearchableSelect';
 import { Label } from '@/presentation/components/shared/ui/label';
 import { useAccess } from '@/presentation/hooks/shared/useAccess';
@@ -13,6 +14,9 @@ interface CompanyStoreFieldsProps {
   onBusinessUnitChange?: (businessUnitId: number | undefined) => void;
   companyError?: string;
   businessUnitError?: string;
+  // Muestra el asterisco de obligatorio en "Empresa" (30-nov, Nueva cotización).
+  // Por defecto no, para no cambiar las demás pantallas.
+  markCompanyRequired?: boolean;
 }
 
 // "Empresa" y luego "Tienda" para el Super Administrador (pedido explícito
@@ -32,6 +36,7 @@ export function CompanyStoreFields({
   onBusinessUnitChange,
   companyError,
   businessUnitError,
+  markCompanyRequired = false,
 }: CompanyStoreFieldsProps) {
   const { data: access } = useAccess();
   const isSystem = access?.isSystem ?? false;
@@ -55,8 +60,12 @@ export function CompanyStoreFields({
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div className="min-w-0 space-y-2">
-        <Label>Empresa</Label>
+        <Label>
+          Empresa
+          {markCompanyRequired && <RequiredMark />}
+        </Label>
         <SearchableSelect
+          className={companyError ? 'border-destructive' : undefined}
           placeholder="Selecciona una empresa"
           value={companyId ? String(companyId) : undefined}
           onChange={(value) => {
@@ -67,7 +76,11 @@ export function CompanyStoreFields({
           options={companyOptions}
           emptyText="No se encontró esa empresa"
         />
-        {companyError && <p className="text-sm text-destructive">{companyError}</p>}
+        {companyError && (
+          <p className="text-sm text-destructive" data-field-error>
+            {companyError}
+          </p>
+        )}
       </div>
       {showStore && (
         <div className="min-w-0 space-y-2">

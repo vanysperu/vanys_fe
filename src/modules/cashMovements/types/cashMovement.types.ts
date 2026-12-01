@@ -288,6 +288,16 @@ export interface IgvPurchaseLine {
   igv: number;
 }
 
+// Lo que NO cuenta para el IGV porque pasó por cuentas de otra empresa (30-nov,
+// espejo de IgvThirdPartySummary en grulla_be: igv_breakdown.service.ts).
+export interface IgvThirdPartySummary {
+  accounts: string[];
+  sales_amount: number;
+  sales_igv: number;
+  purchases_amount: number;
+  purchases_igv: number;
+}
+
 export interface IgvBreakdown {
   period: string;
   igv_rate: number | null;
@@ -295,4 +305,5 @@ export interface IgvBreakdown {
   purchases: { lines: IgvPurchaseLine[]; total_amount: number; total_igv: number; truncated: boolean };
   igv_balance: number;
   igv_payable: number;
+  third_party?: IgvThirdPartySummary;
 }

@@ -64,6 +64,7 @@ export function PaymentAccountForm({ account, companyId, onDone }: PaymentAccoun
       ref1: account?.ref1 ?? '',
       ref3: account?.ref3 ?? '',
       show_in_quotation: account?.show_in_quotation ?? true,
+      is_third_party: account?.is_third_party ?? false,
     },
   });
 
@@ -88,6 +89,7 @@ export function PaymentAccountForm({ account, companyId, onDone }: PaymentAccoun
       ref1: values.ref1,
       ref3: cci === '' ? null : cci,
       show_in_quotation: values.show_in_quotation,
+      is_third_party: values.is_third_party,
     };
     const callbacks = {
       onSuccess: () => {
@@ -196,6 +198,20 @@ export function PaymentAccountForm({ account, companyId, onDone }: PaymentAccoun
         <div>
           <Label htmlFor={fieldId('show-in-quotation')}>Mostrar en la cotización</Label>
           <p className="text-[11px] text-muted-foreground">Desmárcala si es una cuenta interna: no sale en el PDF, pero sigue disponible para registrar pagos y gastos.</p>
+        </div>
+      </div>
+      <div className="flex items-start gap-2">
+        <Checkbox
+          id={fieldId('third-party')}
+          className="mt-0.5"
+          checked={watch('is_third_party')}
+          onCheckedChange={(checked) => setValue('is_third_party', checked === true)}
+        />
+        <div>
+          <Label htmlFor={fieldId('third-party')}>Cuenta de otra empresa</Label>
+          <p className="text-[11px] text-muted-foreground">
+            Márcala si la cuenta es de otra empresa (otro RUC) y esa empresa factura lo que entra aquí: no cuenta para tu IGV a pagar.
+          </p>
         </div>
       </div>
       <div className="flex justify-end gap-2 pt-1">

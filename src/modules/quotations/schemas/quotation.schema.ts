@@ -50,6 +50,8 @@ export const quotationItemSchema = z
     path: ['discount_value'],
   });
 
+export type QuotationItemFormValues = z.infer<typeof quotationItemSchema>;
+
 export const createQuotationSchema = z.object({
   client_id: z.number({ error: 'Selecciona un cliente' }),
   business_unit_id: z.number().optional(),

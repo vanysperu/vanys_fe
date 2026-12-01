@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Check, Plus, Trash2 } from 'lucide-react';
 import { MinOrderNotice } from '@/modules/quotations/components/MinOrderNotice';
-import { useFieldArray, useForm } from 'react-hook-form';
+import { useFieldArray, useForm, type FieldErrors } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { useClients } from '@/modules/clients/hooks/useClients';
@@ -35,8 +35,10 @@ import {
   type LineIgvAmounts,
 } from '@/modules/quotations/utils/quotationAmounts';
 import { itemCodeForColor, itemColorOptions } from '@/modules/quotations/utils/itemVariant';
+import { itemErrorMessage, scrollToFirstFieldError, summarizeQuotationErrors } from '@/modules/quotations/utils/quotationFormErrors';
 import { NOTES_MAX_LENGTH } from '@/lib/constants';
 import { CharCounter } from '@/presentation/components/shared/CharCounter';
+import { RequiredLegend, RequiredMark } from '@/presentation/components/shared/RequiredMark';
 import { Button } from '@/presentation/components/shared/ui/button';
 import { Checkbox } from '@/presentation/components/shared/ui/checkbox';
 import {
@@ -384,6 +386,18 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
   });
 
   const { fields, append, remove } = useFieldArray({ control, name: 'items' });
+  // Para llevar la vista al primer campo con error (el diálogo es largo).
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // Pedido del usuario (30-nov): al guardar con datos faltantes, decir CUÁLES
+  // faltan (aviso arriba) y llevar la vista al primero, en vez de no hacer nada.
+  const announceMissing = (summary: string[]) => {
+    toast.error('Falta completar algunos datos', {
+      description: summary.length > 0 ? summary.join(' · ') : 'Revisa los campos marcados en rojo.',
+    });
+    scrollToFirstFieldError(formRef.current);
+  };
+  const onInvalid = (formErrors: FieldErrors<CreateQuotationFormValues>) => announceMissing(summarizeQuotationErrors(formErrors));
   const watchedItems = watch('items');
   const includesIgv = watch('includes_igv');
 
@@ -534,6 +548,7 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
     const companyId = isSystem ? values.company_id : access?.companyId;
     if (!companyId) {
       setError('company_id', { message: 'Selecciona la empresa' });
+      announceMissing(['Empresa']);
       return;
     }
 
@@ -543,6 +558,16 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
     );
     if (missingTechnique >= 0) {
       setError(`items.${missingTechnique}.technique_id`, { message: 'Selecciona una técnica de personalización' });
+      announceMissing([`Ítem ${missingTechnique + 1}: técnica`]);
+      return;
+    }
+
+    // Descuento imposible (ej. "queda en" más caro que el precio de lista): el
+    // backend lo rechazaría; se marca en el ítem antes de enviar.
+    const badDiscount = itemPrices.findIndex((price) => Boolean(price?.discountError));
+    if (badDiscount >= 0) {
+      setError(`items.${badDiscount}.discount_value`, { message: itemPrices[badDiscount]?.discountError ?? 'Revisa el descuento' });
+      announceMissing([`Ítem ${badDiscount + 1}: descuento`]);
       return;
     }
 
@@ -582,6 +607,7 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
             toast.success(isEditing ? 'Cotización actualizada' : 'Cotización completada. Ya puedes pasarla a Pendiente.');
             handleOpenChange(false);
           },
+          onError: (failure) => toast.error('No se pudo guardar la cotización', { description: (failure as ApiClientError).message }),
         },
       );
       return;
@@ -600,6 +626,7 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
           toast.success('Cotización creada correctamente');
           handleOpenChange(false);
         },
+        onError: (failure) => toast.error('No se pudo crear la cotización', { description: (failure as ApiClientError).message }),
       },
     );
   };
@@ -628,7 +655,8 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
         {/* noValidate: las reglas las valida el esquema (mensajes en español
             debajo de cada campo). Sin esto, el min={1} de Cantidad frenaba el
             envío con el aviso del navegador en inglés. */}
-        <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <form ref={formRef} noValidate onSubmit={handleSubmit(onSubmit, onInvalid)} className="space-y-4">
+          <RequiredLegend />
           {/* Completar: el cliente (y su empresa/tienda) ya vienen del pedido
               de la web y no se cambian acá. */}
           {completeQuotation && (
@@ -647,6 +675,7 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
             businessUnitId={watch('business_unit_id')}
             onBusinessUnitChange={(value) => setValue('business_unit_id', value)}
             companyError={errors.company_id?.message}
+            markCompanyRequired
           />
           )}
 
@@ -654,10 +683,13 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {/* data-tour: marcas para el modo enseñanza (lección "Tu primera cotización"). */}
             <div className="space-y-2" data-tour="quotation-client">
-              <Label>Cliente</Label>
+              <Label>
+                Cliente
+                <RequiredMark />
+              </Label>
               <div className="flex items-center gap-1">
                 <SearchableSelect
-                  className="flex-1"
+                  className={cn('flex-1', errors.client_id && 'border-destructive')}
                   placeholder={listsEnabled ? 'Selecciona un cliente' : 'Primero elige la empresa'}
                   disabled={!listsEnabled}
                   value={watch('client_id') ? String(watch('client_id')) : undefined}
@@ -682,7 +714,11 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
                   />
                 )}
               </div>
-              {errors.client_id && <p className="text-sm text-destructive">{errors.client_id.message}</p>}
+              {errors.client_id && (
+                <p className="text-sm text-destructive" data-field-error>
+                  {errors.client_id.message}
+                </p>
+              )}
             </div>
 
             {isSystem ? null : fixedStoreName ? (
@@ -749,7 +785,11 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
                     Nombre a facturar
                   </Label>
                   <Input id="billing_name" {...register('billing_name')} />
-                  {errors.billing_name && <p className="text-xs text-destructive">{errors.billing_name.message}</p>}
+                  {errors.billing_name && (
+                    <p className="text-xs text-destructive" data-field-error>
+                      {errors.billing_name.message}
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="billing_document_number" className="text-xs">
@@ -757,7 +797,9 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
                   </Label>
                   <Input id="billing_document_number" {...register('billing_document_number')} />
                   {errors.billing_document_number && (
-                    <p className="text-xs text-destructive">{errors.billing_document_number.message}</p>
+                    <p className="text-xs text-destructive" data-field-error>
+                      {errors.billing_document_number.message}
+                    </p>
                   )}
                 </div>
               </div>
@@ -766,7 +808,10 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label>Productos</Label>
+              <Label>
+                Productos
+                <RequiredMark />
+              </Label>
               <Button
                 type="button"
                 variant="outline"
@@ -810,6 +855,16 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
                 const modes = availablePricingModes(product, technique);
                 const colorOptions = itemColorOptions(product, item?.color);
                 const agreedPrice = agreedUnitPrice(completeQuotation, item);
+                const fieldError = (field: Parameters<typeof itemErrorMessage>[2]) => itemErrorMessage(errors, index, field);
+                const productError = fieldError('product_id');
+                const techniqueError = fieldError('technique_id');
+                const pricingModeError = fieldError('pricing_mode');
+                const quantityError = fieldError('quantity');
+                const customPriceError = fieldError('custom_price');
+                const customTechniquePriceError = fieldError('custom_technique_price');
+                const discountValueError = fieldError('discount_value');
+                // Técnica obligatoria solo si el producto elegido se personaliza.
+                const techniqueRequired = Boolean(product?.requires_customization);
 
                 return (
                   <div key={field.id} className="space-y-2 rounded-lg border bg-card p-3">
@@ -835,10 +890,13 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
                   </div>
                   <div className="grid grid-cols-12 items-start gap-2">
                     <div className="col-span-12 min-w-0 space-y-1 sm:col-span-6" data-tour={`quotation-item-${index}-product`}>
-                      <Label className="text-xs">Producto</Label>
+                      <Label className="text-xs">
+                        Producto
+                        <RequiredMark />
+                      </Label>
                       <div className="flex items-center gap-1">
                         <SearchableSelect
-                          className="flex-1"
+                          className={cn('flex-1', productError && 'border-destructive')}
                           placeholder="Producto"
                           value={item?.product_id ? String(item.product_id) : undefined}
                           onChange={(value) => {
@@ -893,10 +951,18 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
                           />
                         )}
                       </div>
+                      {productError && (
+                        <p className="text-[11px] text-destructive" data-field-error>
+                          {productError}
+                        </p>
+                      )}
                     </div>
 
                     <div className="col-span-12 min-w-0 space-y-1 sm:col-span-6" data-tour={`quotation-item-${index}-technique`}>
-                      <Label className="text-xs">Técnica</Label>
+                      <Label className="text-xs">
+                        Técnica
+                        {techniqueRequired && <RequiredMark />}
+                      </Label>
                       {!usesTechnique && (
                         <p className="flex h-9 items-center text-xs text-muted-foreground" data-testid={`item-no-customization-${index}`}>
                           Sin personalización
@@ -915,7 +981,7 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
                             depender de qué se montó antes — mismo patrón que
                             ya usa Producto, que por eso nunca tuvo el bug. */}
                         <SearchableSelect
-                          className="flex-1"
+                          className={cn('flex-1', techniqueError && 'border-destructive')}
                           placeholder="Selecciona una técnica"
                           value={item?.technique_id ? String(item.technique_id) : undefined}
                           onChange={(value) => {
@@ -941,9 +1007,9 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
                           />
                         )}
                       </div>
-                      {errors.items?.[index] && 'technique_id' in errors.items[index]! && (
-                        <p className="text-[11px] text-destructive">
-                          {(errors.items[index] as { technique_id?: { message?: string } }).technique_id?.message}
+                      {techniqueError && (
+                        <p className="text-[11px] text-destructive" data-field-error>
+                          {techniqueError}
                         </p>
                       )}
                     </div>
@@ -972,7 +1038,10 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
                       </div>
                     )}
                     <div className="w-full space-y-1 sm:w-48">
-                      <Label className="text-xs">Modo de precio</Label>
+                      <Label className="text-xs">
+                        Modo de precio
+                        <RequiredMark />
+                      </Label>
                       {/* Sin producto elegido no hay precios: antes el campo
                           quedaba en blanco (el modo por defecto no estaba
                           entre las opciones). Ahora pide elegir el producto. */}
@@ -1018,30 +1087,45 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
                           ))}
                         </SelectContent>
                       </Select>
+                      {pricingModeError && (
+                        <p className="text-[11px] text-destructive" data-field-error>
+                          {pricingModeError}
+                        </p>
+                      )}
                     </div>
                     <div className="w-28 space-y-1" data-tour={`quotation-item-${index}-quantity`}>
-                      <Label className="text-xs">Cantidad</Label>
+                      <Label className="text-xs">
+                        Cantidad
+                        <RequiredMark />
+                      </Label>
                       <Input
                         type="number"
                         min={1}
+                        aria-invalid={Boolean(quantityError)}
                         {...register(`items.${index}.quantity`, { valueAsNumber: true })}
                       />
                       <MinOrderNotice quantity={item?.quantity} minOrderQuantity={product?.min_order_quantity} />
-                      {errors.items?.[index] && 'quantity' in errors.items[index]! && (
-                        <p className="text-[11px] text-destructive">{(errors.items[index] as any).quantity?.message}</p>
+                      {quantityError && (
+                        <p className="text-[11px] text-destructive" data-field-error>
+                          {quantityError}
+                        </p>
                       )}
                     </div>
                     {pricingMode === 'custom' && (
                       <div className="w-36 space-y-1">
-                        <Label className="text-xs">Precio producto (S/)</Label>
+                        <Label className="text-xs">
+                          Precio producto (S/)
+                          <RequiredMark />
+                        </Label>
                         <Input
                           type="number"
                           step={DECIMAL_INPUT_STEP}
+                          aria-invalid={Boolean(customPriceError)}
                           {...register(`items.${index}.custom_price`, { setValueAs: toOptionalNumber })}
                         />
-                        {errors.items?.[index] && 'custom_price' in errors.items[index]! && (
-                          <p className="text-[11px] text-destructive">
-                            {(errors.items[index] as any).custom_price?.message}
+                        {customPriceError && (
+                          <p className="text-[11px] text-destructive" data-field-error>
+                            {customPriceError}
                           </p>
                         )}
                       </div>
@@ -1057,11 +1141,12 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
                           type="number"
                           step={DECIMAL_INPUT_STEP}
                           placeholder={technique.price_unit != null ? Number(technique.price_unit).toFixed(2) : '0.00'}
+                          aria-invalid={Boolean(customTechniquePriceError)}
                           {...register(`items.${index}.custom_technique_price`, { setValueAs: toOptionalNumber })}
                         />
-                        {errors.items?.[index] && 'custom_technique_price' in errors.items[index]! && (
-                          <p className="text-[11px] text-destructive">
-                            {(errors.items[index] as any).custom_technique_price?.message}
+                        {customTechniquePriceError && (
+                          <p className="text-[11px] text-destructive" data-field-error>
+                            {customTechniquePriceError}
                           </p>
                         )}
                       </div>
@@ -1100,16 +1185,20 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
                       <div className="w-32 space-y-1">
                         <Label className="text-xs" htmlFor={`item-discount-${index}`}>
                           {item.discount_type === 'percent' ? '% de descuento' : 'Queda en (S/ c/u)'}
+                          <RequiredMark />
                         </Label>
                         <Input
                           id={`item-discount-${index}`}
                           type="number"
                           min={0}
                           step={DECIMAL_INPUT_STEP}
+                          aria-invalid={Boolean(discountValueError)}
                           {...register(`items.${index}.discount_value`, { setValueAs: toOptionalNumber })}
                         />
-                        {errors.items?.[index] && 'discount_value' in errors.items[index]! ? (
-                          <p className="text-[11px] text-destructive">{(errors.items[index] as any).discount_value?.message}</p>
+                        {discountValueError ? (
+                          <p className="text-[11px] text-destructive" data-field-error>
+                            {discountValueError}
+                          </p>
                         ) : (
                           price?.discountError && <p className="text-[11px] text-destructive">{price.discountError}</p>
                         )}
@@ -1153,7 +1242,11 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
                 );
               })}
             </div>
-            {errors.items?.message && <p className="text-sm text-destructive">{errors.items.message}</p>}
+            {errors.items?.message && (
+              <p className="text-sm text-destructive" data-field-error>
+                {errors.items.message}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-4">
@@ -1210,7 +1303,9 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
               {...register('production_days', { setValueAs: toOptionalNumber })}
             />
             {errors.production_days && (
-              <p className="text-sm text-destructive">{errors.production_days.message}</p>
+              <p className="text-sm text-destructive" data-field-error>
+                {errors.production_days.message}
+              </p>
             )}
           </div>
 
@@ -1220,7 +1315,11 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
             <CharCounter value={watch('notes')} max={NOTES_MAX_LENGTH} />
           </div>
 
-          {apiError && <p className="text-sm text-destructive">{apiError.message}</p>}
+          {apiError && (
+            <p className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive" role="alert">
+              No se pudo guardar: {apiError.message}
+            </p>
+          )}
 
           <DialogFooter>
             <Button type="submit" disabled={isPending} data-tour="quotation-submit">

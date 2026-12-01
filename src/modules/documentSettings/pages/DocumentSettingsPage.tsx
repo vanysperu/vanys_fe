@@ -297,6 +297,11 @@ function PaymentAccountsCard({ companyId }: { companyId?: number }) {
                           Interna
                         </Badge>
                       )}
+                      {account.is_third_party && (
+                        <Badge variant="outline" title="Lo que entra aquí lo factura esa empresa: no cuenta para tu IGV a pagar">
+                          Otra empresa
+                        </Badge>
+                      )}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {TYPE_LABEL[account.prefix_id] ?? account.prefix_id} · {account.ref1}

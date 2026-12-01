@@ -172,6 +172,34 @@ function PurchasesTable({ breakdown }: { breakdown: IgvBreakdown }) {
   );
 }
 
+// Lo que no entra en la cuenta porque pasó por cuentas de otra empresa (30-nov):
+// lo facturó esa empresa y ese IGV lo paga ella. Sin movimientos ahí, no sale.
+function ThirdPartyNotice({ breakdown }: { breakdown: IgvBreakdown }) {
+  const thirdParty = breakdown.third_party;
+  if (!thirdParty) return null;
+  if (thirdParty.sales_amount <= 0 && thirdParty.purchases_amount <= 0) return null;
+  const accounts = thirdParty.accounts.join(', ') || 'cuentas de otra empresa';
+  return (
+    <section className="space-y-2" data-testid="igv-third-party">
+      <SectionTitle
+        title="3. No cuenta: lo que pasó por cuentas de otra empresa"
+        hint={`${accounts}: lo que entró ahí lo facturó esa empresa y ese IGV lo paga ella.`}
+      />
+      <div className="grid gap-2 rounded-lg border bg-muted/40 p-3 text-xs sm:grid-cols-2">
+        <p>
+          Cobrado en esas cuentas: <span className="font-mono-nums font-medium">{money(thirdParty.sales_amount)}</span>
+          {' · '}IGV que no te toca: <span className="font-mono-nums font-medium">{money(thirdParty.sales_igv)}</span>
+        </p>
+        <p>
+          Compras con factura de esas ventas o pagadas desde esas cuentas:{' '}
+          <span className="font-mono-nums font-medium">{money(thirdParty.purchases_amount)}</span>
+          {' · '}IGV que tampoco resta: <span className="font-mono-nums font-medium">{money(thirdParty.purchases_igv)}</span>
+        </p>
+      </div>
+    </section>
+  );
+}
+
 // "¿Cómo se llegó al IGV a pagar?" (pedido del usuario, 21-nov): la cuenta
 // a la vista (ventas − compras = a pagar o saldo a favor) y, debajo, qué
 // cobros y qué facturas de compra la forman, cada uno con su IGV.
@@ -225,6 +253,8 @@ export function IgvBreakdownDialog({ params, open, onOpenChange, actions }: IgvB
               <PurchasesTable breakdown={breakdown} />
               <TruncatedNotice show={breakdown.purchases.truncated} />
             </section>
+
+            <ThirdPartyNotice breakdown={breakdown} />
 
             <p className="flex items-start gap-1.5 text-[11px] text-muted-foreground">
               <Info className="mt-px size-3 shrink-0" />

@@ -39,6 +39,8 @@ export const createPaymentAccountSchema = z
     // Solo cuentas bancarias: en Perú cada cuenta tiene su número y su CCI.
     ref3: z.string().max(40, 'Máximo 40 caracteres').optional(),
     show_in_quotation: z.boolean(),
+    // Cuenta de otra empresa: lo que entra ahí no cuenta para nuestro IGV (30-nov).
+    is_third_party: z.boolean(),
   })
   .superRefine((values, ctx) => {
     const cci = cciDigitsOf(values.ref3);
