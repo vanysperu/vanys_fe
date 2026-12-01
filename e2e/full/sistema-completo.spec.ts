@@ -493,6 +493,36 @@ test.describe('Sistema completo de inicio a fin', () => {
     await admin.keyboard.press('Escape');
   });
 
+  test('18b. la factura de un gasto general de Caja suma al IGV de compras y sale en Facturas', async () => {
+    // Pedido del 30-nov: un gasto fuera de una cotización (como una cena con
+    // inversionistas) también lleva su factura. El egreso de 30.00 del paso 18.
+    await admin.goto('/caja');
+    await waitForToastsToClear(admin);
+    const description = `Utiles de oficina ${suffix}`;
+    const row = admin.locator('tr', { hasText: description });
+    await row.getByRole('button', { name: `Registrar factura de ${description}` }).click();
+    const dialog = admin.getByTestId('general-expense-invoice-dialog');
+    await expect(dialog.locator('#expense-invoice-total')).toHaveValue('30');
+    await dialog.locator('#expense-invoice-series').fill('F001-321');
+    await expect(dialog.getByRole('checkbox', { name: /Cuenta para el IGV de compras/ })).toBeChecked();
+    await dialog.getByTestId('expense-invoice-save').click();
+    await expect(admin.getByText('Factura registrada: su IGV ya cuenta en Caja')).toBeVisible();
+    await expect(row.getByRole('button', { name: `Factura de ${description}` })).toContainText('Falta subir');
+
+    // IGV de compras: 18.00 (compra) + 4.58 (30.00 con IGV) = 22.58; a pagar 40.50 − 22.58 = 17.92.
+    await admin.getByRole('button', { name: 'Ver cómo se calculó' }).click();
+    const igv = admin.getByRole('dialog', { name: /¿Cómo se calculó el IGV/ });
+    await expect(igv.getByTestId('igv-equation')).toContainText('22.58');
+    await expect(igv.getByTestId('igv-equation')).toContainText('17.92');
+    await expect(igv.getByText('Gasto general')).toBeVisible();
+    await admin.keyboard.press('Escape');
+
+    await admin.goto('/facturas?search=F001-321');
+    const invoiceRow = admin.locator('tr', { hasText: 'F001-321' });
+    await expect(invoiceRow).toContainText('Gasto general');
+    await expect(invoiceRow).toContainText('Falta subir');
+  });
+
   test('19. préstamo a una persona con su cobro, visible en Caja', async () => {
     await admin.goto('/prestamos');
     await waitForToastsToClear(admin);

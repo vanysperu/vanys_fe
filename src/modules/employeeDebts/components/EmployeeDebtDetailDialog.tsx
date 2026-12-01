@@ -36,6 +36,8 @@ import { Button } from '@/presentation/components/shared/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/presentation/components/shared/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/presentation/components/shared/ui/tabs';
 import { usePermissionButton } from '@/presentation/hooks/shared/useAccess';
+import { ExpenseInvoiceButton } from '@/modules/invoices/components/ExpenseInvoiceButton';
+import { GeneralExpenseInvoiceDialog, type GeneralExpenseTarget } from '@/modules/invoices/components/GeneralExpenseInvoiceDialog';
 import { cn } from '@/lib/utils';
 import { formatDate } from '@/lib/dateUtils';
 
@@ -98,6 +100,10 @@ function DebtsTab({ userId }: { userId: number }) {
   const canCancel = usePermissionButton('employee_debt.disable.button');
   const canCorrect = usePermissionButton('employee_debt.update.button');
   const canSeeHistory = usePermissionButton('employee_debt.corrections.button');
+  // Factura de una deuda manual (gasto general, 30-nov: "una cena con
+  // inversionistas en la que se pidió factura").
+  const canRegisterInvoice = usePermissionButton('invoice.generalExpense.link.button');
+  const [invoiceOf, setInvoiceOf] = useState<GeneralExpenseTarget | null>(null);
   const { data, isLoading } = useEmployeeDebtDetail({ userId, page, limit: PAGE_SIZE, status: 'all' });
   const { mutateAsync: cancelDebt } = useCancelManualEmployeeDebt();
 
@@ -150,7 +156,26 @@ function DebtsTab({ userId }: { userId: number }) {
             align: 'right',
             // Orden de acciones del proyecto: editar → anular.
             cell: (row) => (
-              <div className="flex justify-end gap-1">
+              <div className="flex items-center justify-end gap-1">
+                {row.origin === 'manual' && (
+                  <ExpenseInvoiceButton
+                    invoice={row.invoice}
+                    // Una anulada no recibe factura nueva (la que ya tenía se sigue viendo).
+                    canRegister={canRegisterInvoice && row.status !== 'cancelled'}
+                    label={row.description}
+                    testId={`debt-invoice-${row.id}`}
+                    onOpen={() =>
+                      setInvoiceOf({
+                        source: 'employee_debt',
+                        id: row.id,
+                        description: row.description,
+                        amount: row.amount,
+                        date: row.incurred_at,
+                        invoice: row.invoice,
+                      })
+                    }
+                  />
+                )}
                 {isCorrectable(row) && (
                   <Button
                     size="icon"
@@ -205,6 +230,7 @@ function DebtsTab({ userId }: { userId: number }) {
       />
 
       {correctingId !== null && <CorrectManualDebtDialog debtId={correctingId} onClose={() => setCorrectingId(null)} />}
+      <GeneralExpenseInvoiceDialog expense={invoiceOf} onClose={() => setInvoiceOf(null)} />
       {historyOf && (
         <CorrectionHistoryDialog
           title={`Deuda: ${historyOf.description} (${money(historyOf.amount)})`}

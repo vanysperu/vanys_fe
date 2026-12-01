@@ -1,5 +1,6 @@
 import { Eye, FileText, FileX, ListChecks, RefreshCw, Search, Upload } from 'lucide-react';
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 
 import type { ApiClientError } from '@/config/api.types';
@@ -7,6 +8,7 @@ import { InvoiceFileDialog } from '@/modules/invoices/components/InvoiceFileDial
 import { InvoicePurchasesDialog } from '@/modules/invoices/components/InvoicePurchasesDialog';
 import { PendingPurchasesTab } from '@/modules/invoices/components/PendingPurchasesTab';
 import { UploadInvoiceDialog } from '@/modules/invoices/components/UploadInvoiceDialog';
+import { generalExpenseOrigin } from '@/modules/invoices/utils/generalExpense';
 import { useInvoices, useMarkInvoiceNotObtained, useRetryInvoiceDrive } from '@/modules/invoices/hooks/useInvoices';
 import { ConfirmDialog } from '@/presentation/components/shared/ConfirmDialog';
 import {
@@ -62,7 +64,9 @@ export function InvoicesPage() {
   const [onlyPending, setOnlyPending] = useState(false);
   const [driveFilter, setDriveFilter] = useState<string | undefined>(undefined);
   const [companyFilter, setCompanyFilter] = useState<string | undefined>(undefined);
-  const [search, setSearch] = useState('');
+  // ?search= llega desde la fila de un gasto general (Caja o Deudas a personal, 30-nov).
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(() => searchParams.get('search') ?? '');
   const [dateRange, setDateRange] = useState<DateRangeValue>({});
   const [uploading, setUploading] = useState<Invoice | null>(null);
   // Factura abierta en el visor (modal).
@@ -214,10 +218,22 @@ export function InvoicesPage() {
           },
           { header: 'Tipo', cell: (row) => <Badge variant={row.type === 'issued' ? 'default' : 'secondary'}>{INVOICE_TYPE_LABEL[row.type]}</Badge> },
           {
-            header: 'Cotización',
+            header: 'Origen',
             cell: (row) => (
               <span>
-                {row.quotation_codes.join(', ')}
+                {row.general_expense ? (
+                  // Factura de un gasto general (30-nov): no es de ninguna cotización.
+                  <span className="flex flex-wrap items-center gap-1" data-testid={`invoice-general-${row.id}`}>
+                    Gasto general
+                    {row.general_expense.cancelled && <Badge variant="muted">Gasto anulado</Badge>}
+                    {!row.counts_for_igv && <Badge variant="muted">No cuenta para el IGV</Badge>}
+                    <span className="block w-full text-[10px] text-muted-foreground">
+                      {generalExpenseOrigin(row.general_expense)} · {formatMoney(row.general_expense.amount)}
+                    </span>
+                  </span>
+                ) : (
+                  row.quotation_codes.join(', ')
+                )}
                 <span className="block max-w-64 truncate text-[10px] text-muted-foreground" title={row.description}>
                   {row.description}
                 </span>
@@ -356,7 +372,9 @@ export function InvoicesPage() {
         title="¿No se consiguió la factura?"
         description={
           notObtained
-            ? `${notObtained.series_number ? `La factura ${notObtained.series_number}` : `La factura #${notObtained.id}`} se quita: sus compras quedan sin factura y ya no se toman en cuenta para el IGV del mes. Queda anotado en el historial de la cotización.`
+            ? notObtained.general_expense
+              ? `${notObtained.series_number ? `La factura ${notObtained.series_number}` : `La factura #${notObtained.id}`} se quita: el gasto queda sin factura y ya no se toma en cuenta para el IGV del mes.`
+              : `${notObtained.series_number ? `La factura ${notObtained.series_number}` : `La factura #${notObtained.id}`} se quita: sus compras quedan sin factura y ya no se toman en cuenta para el IGV del mes. Queda anotado en el historial de la cotización.`
             : ''
         }
         confirmLabel="Sí, no se consiguió"

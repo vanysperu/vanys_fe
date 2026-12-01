@@ -1,4 +1,5 @@
 import type { PagedListResult } from '@/config/api.types';
+import type { ExpenseInvoiceRef } from '@/modules/invoices/types/invoice.types';
 
 // Espejo de EmployeeDebtSummaryItem (grulla_be: employee_debt/services/find)
 // — agregado por trabajador, no fila por fila de compra.
@@ -83,6 +84,8 @@ export interface EmployeeDebtDetailItem {
   registered_by_name: string | null;
   // Cuántas correcciones tiene (badge "Corregido (n)").
   corrections_count: number;
+  // Factura de compra de una deuda MANUAL (gasto general, 30-nov).
+  invoice: ExpenseInvoiceRef | null;
 }
 
 export interface EmployeeDebtDetailParams {

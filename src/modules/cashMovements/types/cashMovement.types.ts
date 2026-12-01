@@ -5,6 +5,7 @@ import type {
   CashRowAdjustmentInfo,
   CashRowPeriodStatus,
 } from '@/modules/cashClosings/types/cashClosings.types';
+import type { ExpenseInvoiceRef } from '@/modules/invoices/types/invoice.types';
 
 export type CashMovementDirection = 'income' | 'expense';
 
@@ -93,6 +94,8 @@ export interface CashMovementListItem {
   // Solo en filas employee_debt: origen de la deuda (Caja solo lista las
   // manuales; las de compra se corrigen desde la compra).
   debt_origin: 'manual' | 'purchase' | null;
+  // Factura de un gasto general (30-nov): en egresos manuales y deudas manuales.
+  general_invoice: ExpenseInvoiceRef | null;
   created_at: string;
   // Cierre mensual: tipo de fila (movimiento real, 'Valor al cierre' o ajuste de
   // un mes cerrado) y estado del mes de la fila (candado si está cerrado).
@@ -278,6 +281,8 @@ export interface IgvPurchaseLine {
   first_spent_at: string; // YYYY-MM-DD
   products: string[];
   quotation_ids: number[];
+  // Factura de un gasto general (30-nov): en `products` va la descripción del gasto.
+  general_expense: boolean;
   amount: number; // pagado (con IGV)
   base: number;
   igv: number;

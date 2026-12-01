@@ -24,11 +24,27 @@ export interface InvoicePurchaseLine {
   quotation_code: string;
 }
 
+// Gasto general (30-nov): deuda manual a un trabajador o egreso manual de Caja.
+export type GeneralExpenseSource = 'employee_debt' | 'cash_movement';
+
+export interface InvoiceGeneralExpense {
+  source: GeneralExpenseSource;
+  id: number;
+  description: string | null;
+  date: string; // YYYY-MM-DD
+  amount: number;
+  // Quien pagó (solo en una deuda a un trabajador).
+  worker_name: string | null;
+  // Anulado: su IGV ya no cuenta.
+  cancelled: boolean;
+}
+
 export interface Invoice {
   id: number;
   type: InvoiceType;
-  quotation_id: number;
-  quotation_code: string;
+  // null = factura de un gasto general (sin cotización).
+  quotation_id: number | null;
+  quotation_code: string | null;
   // Todas las cotizaciones que cubre (la principal primero).
   quotation_codes: string[];
   // Compras vigentes de la factura (vacío en una emitida).
@@ -42,6 +58,10 @@ export interface Invoice {
   issue_date: string | null;
   currency: InvoiceCurrency | null;
   total: number | null;
+  // Su IGV se resta del IGV a pagar de Caja (siempre en las de compra).
+  counts_for_igv: boolean;
+  // Solo en una factura de gasto general (30-nov).
+  general_expense: InvoiceGeneralExpense | null;
   // null = junta compras de varias tiendas.
   business_unit_id: number | null;
   company_id: number;
@@ -149,6 +169,28 @@ export interface LinkPurchasesResult {
   linked_purchase_ids: number[];
   file_uploaded: boolean;
   file_error: string | null;
+}
+
+// POST /invoice/general-expense (30-nov): la factura de un gasto general.
+export interface GeneralExpenseInvoiceDto extends InvoiceDetailsDto {
+  source: GeneralExpenseSource;
+  source_id: number;
+  counts_for_igv: boolean;
+  allow_duplicate?: boolean;
+  file?: File | null;
+}
+
+export interface GeneralExpenseInvoiceResult {
+  invoice_id: number;
+  file_uploaded: boolean;
+  file_error: string | null;
+}
+
+// Factura de un gasto general vista desde su fila (Deudas a personal y Caja).
+export interface ExpenseInvoiceRef {
+  id: number;
+  has_file: boolean;
+  series_number: string | null;
 }
 
 // Código con que el backend avisa una factura repetida (proveedor + serie-número).

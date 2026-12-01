@@ -149,7 +149,7 @@ function PurchasesTable({ breakdown }: { breakdown: IgvBreakdown }) {
               <td className="px-3 py-2">{line.supplier_name ?? '—'}</td>
               <td className="px-3 py-2 text-xs text-muted-foreground">
                 {line.products.join(', ') || '—'}
-                <span className="block">{line.quotation_ids.map(quotationCode).join(', ')}</span>
+                <span className="block">{line.general_expense ? 'Gasto general' : line.quotation_ids.map(quotationCode).join(', ')}</span>
               </td>
               <td className="px-3 py-2 text-right font-mono-nums whitespace-nowrap">{money(line.amount)}</td>
               <td className="px-3 py-2 text-right font-mono-nums whitespace-nowrap text-muted-foreground">{money(line.base)}</td>

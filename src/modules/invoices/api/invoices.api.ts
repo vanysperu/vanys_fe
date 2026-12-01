@@ -2,6 +2,8 @@ import { apiClient } from '@/config/apiClient';
 import type { ApiResponse } from '@/config/api.types';
 import type {
   DriveStatus,
+  GeneralExpenseInvoiceDto,
+  GeneralExpenseInvoiceResult,
   InvoiceDriveStatus,
   InvoiceDetailsDto,
   InvoiceListParams,
@@ -37,6 +39,20 @@ export async function linkPurchases({ file, purchase_ids, ...fields }: LinkPurch
   return response.data.data;
 }
 
+// Factura de un gasto general (30-nov): deuda manual a un trabajador o egreso
+// manual de Caja. Multipart para mandar el archivo en el mismo paso.
+export async function registerGeneralExpenseInvoice({ file, ...fields }: GeneralExpenseInvoiceDto): Promise<GeneralExpenseInvoiceResult> {
+  const formData = new FormData();
+  Object.entries(fields).forEach(([key, value]) => {
+    if (value === undefined || value === null || value === '') return;
+    formData.append(key, String(value));
+  });
+  if (file) formData.append('file', file);
+  const response = await apiClient.post<ApiResponse<GeneralExpenseInvoiceResult>>('/invoice/general-expense', formData);
+  if (!response.data.success) throw response.data;
+  return response.data.data;
+}
+
 export async function removeInvoicePurchase({ invoiceId, purchaseId }: { invoiceId: number; purchaseId: number }): Promise<{ invoice_deleted: boolean }> {
   const response = await apiClient.put<ApiResponse<{ invoice_deleted: boolean }>>(`/invoice/${invoiceId}/remove-purchase`, {
     purchase_id: purchaseId,
@@ -64,7 +80,8 @@ export async function updateInvoiceDetails({
   dto,
 }: {
   invoiceId: number;
-  dto: InvoiceDetailsDto & { allow_duplicate?: boolean };
+  // counts_for_igv: solo en facturas de gastos generales (30-nov).
+  dto: InvoiceDetailsDto & { allow_duplicate?: boolean; counts_for_igv?: boolean };
 }): Promise<{ id: number }> {
   const response = await apiClient.put<ApiResponse<{ id: number }>>(`/invoice/${invoiceId}/details`, dto);
   if (!response.data.success) throw response.data;

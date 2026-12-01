@@ -47,6 +47,8 @@ import { CreateManualDebtDialog } from '@/modules/employeeDebts/components/Creat
 import { CorrectPurchaseDialog } from '@/modules/purchaseOrders/components/CorrectPurchaseDialog';
 import { usePurchaseAnnulment } from '@/modules/purchaseOrders/hooks/usePurchaseAnnulment';
 import { CorrectQuotationExpenseDialog } from '@/modules/quotations/components/CorrectQuotationExpenseDialog';
+import { ExpenseInvoiceButton } from '@/modules/invoices/components/ExpenseInvoiceButton';
+import { GeneralExpenseInvoiceDialog, type GeneralExpenseTarget } from '@/modules/invoices/components/GeneralExpenseInvoiceDialog';
 import { usePurchaseOrders } from '@/modules/purchaseOrders/hooks/usePurchaseOrders';
 import { useQuotations } from '@/modules/quotations/hooks/useQuotations';
 import { useVariableGenerals } from '@/modules/variableGeneral/hooks/useVariableGeneral';
@@ -182,6 +184,9 @@ export function CashMovementsPage() {
   const canDisableTransfer = usePermissionButton('cash_movement.transfer.disable.button');
   const { requestAnnul, dialog: annulDialog } = usePurchaseAnnulment();
   const canSeeBalances = usePermissionButton('cash_closing.balances.button');
+  // Factura de un gasto general (30-nov): egreso manual o deuda manual a un trabajador.
+  const canRegisterInvoice = usePermissionButton('invoice.generalExpense.link.button');
+  const [invoiceOf, setInvoiceOf] = useState<GeneralExpenseTarget | null>(null);
   // Filas de un mes cerrado: solo quien puede ajustar meses cerrados ve sus
   // acciones (el backend respondería 403 CASH_PERIOD_ADJUST_FORBIDDEN). Una
   // transferencia de un mes cerrado no se toca nunca (409): hay que reabrir el mes.
@@ -465,7 +470,25 @@ export function CashMovementsPage() {
             header: '',
             align: 'right',
             cell: (row) => (
-              <div className="flex justify-end gap-1">
+              <div className="flex items-center justify-end gap-1">
+                {isGeneralExpenseRow(row) && (
+                  <ExpenseInvoiceButton
+                    invoice={row.general_invoice}
+                    canRegister={canRegisterInvoice}
+                    label={row.description ?? SOURCE_LABEL[row.source]}
+                    testId={`cash-invoice-${row.id}`}
+                    onOpen={() =>
+                      setInvoiceOf({
+                        source: row.source === 'manual' ? 'cash_movement' : 'employee_debt',
+                        id: row.source_id,
+                        description: row.description ?? SOURCE_LABEL[row.source],
+                        amount: Math.abs(row.amount),
+                        date: row.occurred_at,
+                        invoice: row.general_invoice,
+                      })
+                    }
+                  />
+                )}
                 {row.entry_kind === 'movement' && canCorrect(row) && !rowActionsLocked(row) && (
                   <button
                     type="button"
@@ -536,6 +559,7 @@ export function CashMovementsPage() {
       {adjustmentReason.dialog}
       {annulDialog}
       {correctingMovement && <CorrectRowDialog row={correctingMovement} onClose={() => setCorrectingMovement(null)} />}
+      <GeneralExpenseInvoiceDialog expense={invoiceOf} companyId={companyId} onClose={() => setInvoiceOf(null)} />
       {historyMovement && (
         <CorrectionHistoryDialog
           title={historyMovement.description ?? SOURCE_LABEL[historyMovement.source]}
@@ -547,6 +571,13 @@ export function CashMovementsPage() {
     </div>
   );
 }
+
+// Gasto general que puede llevar factura (30-nov): egreso manual de Caja o
+// deuda manual a un trabajador (fila informativa "lo pagó un trabajador").
+const isGeneralExpenseRow = (row: CashMovementListItem): boolean =>
+  row.entry_kind === 'movement' &&
+  row.direction === 'expense' &&
+  (row.source === 'manual' || (row.source === 'employee_debt' && row.debt_origin === 'manual'));
 
 // Abre el diálogo de corrección del módulo dueño de la fila: cada uno
 // consulta su registro por id y llama a su propio endpoint.

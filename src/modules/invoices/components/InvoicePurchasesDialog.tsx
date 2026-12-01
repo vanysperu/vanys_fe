@@ -3,7 +3,10 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 
 import type { ApiClientError } from '@/config/api.types';
+import { formatDate } from '@/lib/dateUtils';
+import { CountsForIgvField } from '@/modules/invoices/components/CountsForIgvField';
 import { InvoiceDetailsFields } from '@/modules/invoices/components/InvoiceDetailsFields';
+import { generalExpenseOrigin } from '@/modules/invoices/utils/generalExpense';
 import {
   invoiceDetailsDto,
   invoiceDetailsError,
@@ -13,6 +16,7 @@ import { useLinkPurchases, usePendingPurchases, useRemoveInvoicePurchase, useUpd
 import { INVOICE_DUPLICATE_CODE, type Invoice, type InvoicePurchaseLine } from '@/modules/invoices/types/invoice.types';
 import { formatMoney } from '@/modules/moneyCorrections/utils/correctionChanges';
 import { ConfirmDialog } from '@/presentation/components/shared/ConfirmDialog';
+import { Badge } from '@/presentation/components/shared/ui/badge';
 import { Button } from '@/presentation/components/shared/ui/button';
 import { Checkbox } from '@/presentation/components/shared/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/presentation/components/shared/ui/dialog';
@@ -107,6 +111,9 @@ function InvoicePurchasesContent({ invoice, onClose }: { invoice: Invoice; onClo
   const canRemove = usePermissionButton('invoice.removePurchase.button');
   const canAdd = usePermissionButton('invoice.link.button');
   const [details, setDetails] = useState<InvoiceDetailsValue>(() => detailsOf(invoice));
+  // Factura de un gasto general (30-nov): no tiene compras; se elige si cuenta para el IGV.
+  const expense = invoice.general_expense;
+  const [countsForIgv, setCountsForIgv] = useState(invoice.counts_for_igv);
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<InvoicePurchaseLine | null>(null);
@@ -121,7 +128,14 @@ function InvoicePurchasesContent({ invoice, onClose }: { invoice: Invoice; onClo
       return;
     }
     saveDetails(
-      { invoiceId: invoice.id, dto: { ...invoiceDetailsDto(details), allow_duplicate: allowDuplicate || undefined } },
+      {
+        invoiceId: invoice.id,
+        dto: {
+          ...invoiceDetailsDto(details),
+          allow_duplicate: allowDuplicate || undefined,
+          ...(expense ? { counts_for_igv: countsForIgv } : {}),
+        },
+      },
       {
         onSuccess: () => toast.success('Datos de la factura guardados'),
         onError: (failure) => {
@@ -157,44 +171,61 @@ function InvoicePurchasesContent({ invoice, onClose }: { invoice: Invoice; onClo
       <Dialog open onOpenChange={(open) => !open && onClose()}>
         <DialogContent className="sm:max-w-lg" data-testid="invoice-purchases-dialog">
           <DialogHeader>
-            <DialogTitle>Factura de compra {invoice.series_number ?? `#${invoice.id}`}</DialogTitle>
+            <DialogTitle>
+              {expense ? 'Factura de gasto general' : 'Factura de compra'} {invoice.series_number ?? `#${invoice.id}`}
+            </DialogTitle>
             <DialogDescription>
-              {invoice.quotation_codes.join(', ')} · {formatMoney(invoice.purchases_total)}
+              {expense
+                ? `${generalExpenseOrigin(expense)} · ${formatDate(expense.date)} · ${formatMoney(expense.amount)}`
+                : `${invoice.quotation_codes.join(', ')} · ${formatMoney(invoice.purchases_total)}`}
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-1">
-            <Label className="text-xs">Compras que cubre</Label>
-            <ul className="space-y-1 rounded-md border bg-muted/30 p-2 text-xs">
-              {invoice.purchases.map((line) => (
-                <li key={line.purchase_id} className="flex items-center gap-2">
-                  <span className="flex-1 truncate">
-                    {line.quotation_code} · {line.product_name} × {line.quantity}
-                  </span>
-                  <span className="tabular-nums">{formatMoney(line.amount)}</span>
-                  {canRemove && (
-                    <button
-                      type="button"
-                      className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
-                      title="Quitar compra"
-                      aria-label={`Quitar ${line.product_name}`}
-                      onClick={() => setRemoving(line)}
-                    >
-                      <X className="size-3.5" />
-                    </button>
-                  )}
-                </li>
-              ))}
-              {invoice.purchases.length === 0 && <li className="text-muted-foreground">Sin compras vigentes</li>}
-            </ul>
-            {canAdd && !adding && (
-              <Button type="button" size="sm" variant="outline" onClick={() => setAdding(true)}>
-                <Plus className="size-4" />
-                Agregar compras
-              </Button>
-            )}
-            {canAdd && adding && <AddPurchasesPanel invoice={invoice} onDone={() => setAdding(false)} />}
-          </div>
+          {expense && (
+            <div className="space-y-1">
+              <Label className="text-xs">Gasto</Label>
+              <div className="flex items-center gap-2 rounded-md border bg-muted/30 p-2 text-xs">
+                <span className="flex-1 truncate">{expense.description ?? invoice.description}</span>
+                {expense.cancelled && <Badge variant="muted">Anulado</Badge>}
+                <span className="tabular-nums">{formatMoney(expense.amount)}</span>
+              </div>
+            </div>
+          )}
+
+          {!expense && (
+            <div className="space-y-1">
+              <Label className="text-xs">Compras que cubre</Label>
+              <ul className="space-y-1 rounded-md border bg-muted/30 p-2 text-xs">
+                {invoice.purchases.map((line) => (
+                  <li key={line.purchase_id} className="flex items-center gap-2">
+                    <span className="flex-1 truncate">
+                      {line.quotation_code} · {line.product_name} × {line.quantity}
+                    </span>
+                    <span className="tabular-nums">{formatMoney(line.amount)}</span>
+                    {canRemove && (
+                      <button
+                        type="button"
+                        className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
+                        title="Quitar compra"
+                        aria-label={`Quitar ${line.product_name}`}
+                        onClick={() => setRemoving(line)}
+                      >
+                        <X className="size-3.5" />
+                      </button>
+                    )}
+                  </li>
+                ))}
+                {invoice.purchases.length === 0 && <li className="text-muted-foreground">Sin compras vigentes</li>}
+              </ul>
+              {canAdd && !adding && (
+                <Button type="button" size="sm" variant="outline" onClick={() => setAdding(true)}>
+                  <Plus className="size-4" />
+                  Agregar compras
+                </Button>
+              )}
+              {canAdd && adding && <AddPurchasesPanel invoice={invoice} onDone={() => setAdding(false)} />}
+            </div>
+          )}
 
           {canEditDetails && (
             <div className="space-y-2">
@@ -209,6 +240,7 @@ function InvoicePurchasesContent({ invoice, onClose }: { invoice: Invoice; onClo
                   setError(null);
                 }}
               />
+              {expense && <CountsForIgvField id="invoice-edit-igv" checked={countsForIgv} onChange={setCountsForIgv} />}
               {error && <p className="text-xs text-destructive">{error}</p>}
             </div>
           )}

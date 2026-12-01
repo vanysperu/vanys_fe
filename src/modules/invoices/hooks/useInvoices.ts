@@ -11,12 +11,14 @@ import {
   linkPurchases,
   markInvoiceNotObtained,
   markPurchaseInvoiceNotObtained,
+  registerGeneralExpenseInvoice,
   removeInvoicePurchase,
   retryInvoiceDrive,
   updateInvoiceDetails,
   uploadInvoiceFile,
 } from '@/modules/invoices/api/invoices.api';
 import { cashMovementsKeys } from '@/modules/cashMovements/hooks/cashMovements.keys';
+import { employeeDebtsKeys } from '@/modules/employeeDebts/hooks/employeeDebts.keys';
 import { invoicesKeys } from '@/modules/invoices/hooks/invoices.keys';
 import type { InvoiceListParams, PendingPurchaseParams } from '@/modules/invoices/types/invoice.types';
 import { purchaseOrderKeys } from '@/modules/purchaseOrders/hooks/purchaseOrder.keys';
@@ -48,6 +50,22 @@ export function useLinkPurchases() {
   return useMutation({ mutationFn: linkPurchases, onSuccess: invalidate });
 }
 
+// Factura de un gasto general (30-nov): cambia Facturas, el IGV de compras de
+// Caja y la insignia de factura en Caja y en Deudas a personal.
+const useInvalidateGeneralExpenseInvoices = () => {
+  const queryClient = useQueryClient();
+  return () => {
+    queryClient.invalidateQueries({ queryKey: invoicesKeys.lists() });
+    queryClient.invalidateQueries({ queryKey: cashMovementsKeys.all });
+    queryClient.invalidateQueries({ queryKey: employeeDebtsKeys.details() });
+  };
+};
+
+export function useRegisterGeneralExpenseInvoice() {
+  const invalidate = useInvalidateGeneralExpenseInvoices();
+  return useMutation({ mutationFn: registerGeneralExpenseInvoice, onSuccess: invalidate });
+}
+
 export function useRemoveInvoicePurchase() {
   const invalidate = useInvalidateInvoiceLinks();
   return useMutation({ mutationFn: removeInvoicePurchase, onSuccess: invalidate });
@@ -69,21 +87,23 @@ export function useMarkPurchaseInvoiceNotObtained() {
 
 export function useMarkInvoiceNotObtained() {
   const invalidate = useInvalidateInvoiceLinks();
-  const queryClient = useQueryClient();
+  const invalidateGeneral = useInvalidateGeneralExpenseInvoices();
   return useMutation({
     mutationFn: markInvoiceNotObtained,
     onSuccess: () => {
       invalidate();
-      queryClient.invalidateQueries({ queryKey: cashMovementsKeys.all });
+      // También puede ser la de un gasto general (Caja y Deudas a personal).
+      invalidateGeneral();
     },
   });
 }
 
 export function useUpdateInvoiceDetails() {
-  const queryClient = useQueryClient();
+  // "Cuenta para el IGV" de un gasto general (30-nov) cambia el IGV de Caja.
+  const invalidateGeneral = useInvalidateGeneralExpenseInvoices();
   return useMutation({
     mutationFn: updateInvoiceDetails,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: invoicesKeys.lists() }),
+    onSuccess: invalidateGeneral,
   });
 }
 
@@ -110,6 +130,9 @@ export function useUploadInvoiceFile() {
     mutationFn: uploadInvoiceFile,
     onSuccess: (_data, { invoiceId }) => {
       queryClient.invalidateQueries({ queryKey: invoicesKeys.lists() });
+      // Insignia "Falta subir" de un gasto general en Caja y Deudas (30-nov).
+      queryClient.invalidateQueries({ queryKey: cashMovementsKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: employeeDebtsKeys.details() });
       // Si se reemplazó el archivo, el visor no debe mostrar el anterior.
       queryClient.invalidateQueries({ queryKey: invoicesKeys.file(invoiceId) });
     },
