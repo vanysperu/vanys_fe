@@ -396,7 +396,11 @@ export type QuotationEventAction =
   | 'status_forced'
   // Mockups (diseños) subidos o quitados (21-nov).
   | 'mockup_added'
-  | 'mockup_removed';
+  | 'mockup_removed'
+  // Vigencia corrida porque la empresa cambió sus días, y aviso del último
+  // día enviado al equipo (30-nov).
+  | 'validity_changed'
+  | 'expiry_alert_sent';
 
 // Respuesta de PUT /quotation/force-status/:id: lo que el cambio NO deshace
 // solo y conviene revisar a mano (ej. la salida de almacén de una entrega).

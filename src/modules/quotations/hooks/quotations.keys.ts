@@ -27,6 +27,9 @@ export const quotationsKeys = {
   // volver a bajar los archivos). El archivo de un diseño nunca cambia.
   mockups: (quotationId: number) => [...quotationsKeys.all, 'mockups', quotationId] as const,
   mockupFile: (mockupId: number) => [...quotationsKeys.all, 'mockup-file', mockupId] as const,
+  // Vigencia y aviso del último día de la empresa (30-nov). companyId solo
+  // lo usa el Super Administrador (la empresa elegida).
+  settings: (companyId?: number) => [...quotationsKeys.all, 'settings', companyId ?? 'own'] as const,
 };
 
 // Vista pública (/c/<código>): no es de la sesión, va aparte.

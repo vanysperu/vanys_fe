@@ -9,6 +9,7 @@ import { digitsFilter, withInputFilter } from '@/lib/inputRestrictions';
 import { buildAssetUrl } from '@/lib/utils';
 import { useMyDocumentSettings, useUpdateMyDocumentSettings, useUpdatePaymentAccount, useUploadCompanyAsset } from '@/modules/documentSettings/hooks/useDocumentSettings';
 import { PaymentAccountForm } from '@/modules/documentSettings/components/PaymentAccountForm';
+import { QuotationValiditySettingsCard } from '@/modules/quotations/components/QuotationValiditySettingsCard';
 import {
   COMPANY_PHONE_MAX_DIGITS,
   updateDocumentSettingsSchema,
@@ -42,6 +43,8 @@ export function DocumentSettingsPage() {
   const [selectedCompanyId, setSelectedCompanyId] = useState<number | undefined>(undefined);
   const companyId = isSystem ? selectedCompanyId : undefined;
   const ready = !isSystem || Boolean(selectedCompanyId);
+  // Vigencia y aviso del último día de las cotizaciones (30-nov): solo administradores.
+  const canEditValidity = usePermissionButton('cotizacion.settings.update.button');
 
   return (
     <div className="space-y-6">
@@ -53,6 +56,7 @@ export function DocumentSettingsPage() {
         <>
           <CompanyBrandingCard key={`branding-${companyId ?? 'own'}`} companyId={companyId} />
           <PaymentAccountsCard key={`accounts-${companyId ?? 'own'}`} companyId={companyId} />
+          {canEditValidity && <QuotationValiditySettingsCard key={`validity-${companyId ?? 'own'}`} companyId={companyId} />}
         </>
       ) : (
         <p className="text-sm text-muted-foreground">Elige la empresa que quieres configurar.</p>

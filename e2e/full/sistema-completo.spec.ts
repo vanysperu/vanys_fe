@@ -234,6 +234,26 @@ test.describe('Sistema completo de inicio a fin', () => {
     await expect(admin.getByText(`CCI ${run.cci.replace(/-/g, '')}`)).toBeVisible();
   });
 
+  test('05b. define la vigencia de sus cotizaciones y prende el aviso del último día', async () => {
+    // Pedido del usuario (30-nov): vigencia por empresa y aviso un día antes.
+    const card = admin.getByTestId('quotation-validity-settings');
+    await expect(card).toBeVisible();
+    await expect(card.getByText(/^Estándar/)).toBeVisible();
+    await card.locator('#quotation-validity-days').fill('7');
+    await card.getByRole('switch', { name: 'Avisar el último día de vigencia' }).click();
+    await card.getByTestId('quotation-validity-save').click();
+    // Cambian los días: primero se confirma (corre las fechas de las pendientes).
+    const confirm = admin.getByRole('dialog', { name: '¿Cambiar la vigencia de las cotizaciones?' });
+    await expect(confirm).toContainText('La vigencia pasa de 5 días a 7 días');
+    await confirm.getByRole('button', { name: 'Sí, cambiar' }).click();
+    await expect(admin.getByText('Configuración de cotizaciones guardada')).toBeVisible();
+
+    await admin.reload();
+    await expect(card.locator('#quotation-validity-days')).toHaveValue('7');
+    await expect(card.getByRole('switch', { name: 'Avisar el último día de vigencia' })).toHaveAttribute('aria-checked', 'true');
+    await expect(card.getByText(/^Estándar/)).toBeHidden();
+  });
+
   test('06. configura el saldo inicial de Caja', async () => {
     await admin.goto('/caja/cierres');
     await waitForToastsToClear(admin);

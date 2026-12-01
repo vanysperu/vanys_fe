@@ -1,4 +1,4 @@
-import { ArrowRightLeft, Ban, CircleDollarSign, Eye, FilePlus, FileText, FileX, ImageMinus, ImagePlus, Link2, Mail, MessageCircle, Pencil, Receipt, RotateCcw, ShieldAlert, ShoppingCart, Truck, Undo2, Workflow } from 'lucide-react';
+import { ArrowRightLeft, Ban, BellRing, CalendarClock, CircleDollarSign, Eye, FilePlus, FileText, FileX, ImageMinus, ImagePlus, Link2, Mail, MessageCircle, Pencil, Receipt, RotateCcw, ShieldAlert, ShoppingCart, Truck, Undo2, Workflow } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 import type { QuotationEvent, QuotationEventAction } from '@/modules/quotations/types/quotation.types';
@@ -37,6 +37,8 @@ const EVENT_STYLE: Record<QuotationEventAction, { icon: LucideIcon; tag: string;
   status_forced: { icon: ShieldAlert, fg: '#9C6511', bg: '#FDF3E2', tag: 'Estado (admin)' },
   mockup_added: { icon: ImagePlus, fg: '#5B3FD6', bg: '#EFEBFF', tag: 'Diseño' },
   mockup_removed: { icon: ImageMinus, fg: '#4B4D58', bg: '#EEEEF1', tag: 'Diseño quitado' },
+  validity_changed: { icon: CalendarClock, fg: '#1F5FC0', bg: '#E6EEFB', tag: 'Vigencia' },
+  expiry_alert_sent: { icon: BellRing, fg: '#B45309', bg: '#FEF3D7', tag: 'Aviso de vencimiento' },
 };
 
 // "expense_added" generado por una compra usa el mismo tag "Gasto" — si en
