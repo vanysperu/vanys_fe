@@ -11,6 +11,7 @@ import type {
   PurchaseOrderItemPurchase,
   PurchaseOrderItemStatus,
   PurchaseOrderListParams,
+  PurchaseSupplierOption,
   PurchaseWarehouseOptions,
 } from '@/modules/purchaseOrders/types/purchaseOrder.types';
 
@@ -75,6 +76,17 @@ export async function createPurchaseOrderItemPurchase(
 // Almacenes a los que puede ingresar la compra de un item ("Ingresar al almacén").
 export async function getPurchaseWarehouseOptions(itemId: number): Promise<PurchaseWarehouseOptions> {
   const response = await apiClient.get<ApiResponse<PurchaseWarehouseOptions>>(`/purchase-order/item/${itemId}/warehouse-options`);
+  if (!response.data.success) throw response.data;
+  return response.data.data;
+}
+
+// Proveedores para elegir a quién se le compró (02-dic): los activos de la
+// empresa de la orden; con search, buscados en el servidor.
+export async function getPurchaseSupplierOptions(itemId: number, search: string): Promise<PagedListResult<PurchaseSupplierOption>> {
+  const response = await apiClient.get<ApiResponse<PagedListResult<PurchaseSupplierOption>>>(
+    `/purchase-order/item/${itemId}/supplier-options`,
+    { params: { page: 1, limit: 100, search: search || undefined } },
+  );
   if (!response.data.success) throw response.data;
   return response.data.data;
 }

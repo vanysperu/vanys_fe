@@ -42,6 +42,7 @@ import { combineDisabled, disableFuture } from '@/presentation/components/shared
 import { Checkbox } from '@/presentation/components/shared/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/presentation/components/shared/ui/dialog';
 import { OperationNumberField } from '@/presentation/components/shared/OperationNumberField';
+import { PurchaseSupplierField } from '@/modules/purchaseOrders/components/PurchaseSupplierField';
 import { Input } from '@/presentation/components/shared/ui/input';
 import { Label } from '@/presentation/components/shared/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/presentation/components/shared/ui/select';
@@ -55,6 +56,8 @@ const correctPurchaseSchema = z.object({
   paid_by_user_id: z.number().nullable(),
   payment_account_id: z.number().nullable(),
   operation_number: z.string().max(50, 'Máximo 50 caracteres').nullable(),
+  // Proveedor al que se le compró (02-dic); null = sin proveedor.
+  supplier_id: z.number().nullable(),
   // Confirmación explícita de comprar por encima de lo pedido.
   allow_exceed: z.boolean(),
   reason: correctionReasonSchema,
@@ -67,7 +70,7 @@ interface CorrectPurchaseDialogProps {
 }
 
 // Campos corregibles de una compra, en el orden del historial.
-const PURCHASE_FIELDS = ['amount', 'quantity', 'spent_at', 'funding_source', 'paid_by_user_id', 'payment_account_id', 'operation_number'] as const;
+const PURCHASE_FIELDS = ['amount', 'quantity', 'spent_at', 'funding_source', 'paid_by_user_id', 'payment_account_id', 'operation_number', 'supplier_id'] as const;
 
 type PurchaseFields = {
   amount: number;
@@ -77,6 +80,7 @@ type PurchaseFields = {
   paid_by_user_id: number | null;
   payment_account_id: number | null;
   operation_number: string | null;
+  supplier_id: number | null;
 };
 
 const normalizeText = (value: string | null | undefined): string | null => {
@@ -146,6 +150,8 @@ function PurchaseCorrectionForm({ purchase, onClose }: { purchase: PurchaseDetai
   const hadInvoice = purchase.invoice_id !== null;
   const [invoice, setInvoice] = useState<InvoiceAnswer>({ ...EMPTY_INVOICE_ANSWER, hasInvoice: hadInvoice });
   const [invoiceError, setInvoiceError] = useState<string | undefined>(undefined);
+  // Nombre del proveedor elegido en el formulario (para el "Antes → Después").
+  const [pickedSupplierName, setPickedSupplierName] = useState<string | null>(null);
 
   const original: PurchaseFields = {
     amount: Number(purchase.amount),
@@ -155,6 +161,7 @@ function PurchaseCorrectionForm({ purchase, onClose }: { purchase: PurchaseDetai
     paid_by_user_id: purchase.paid_by_user_id,
     payment_account_id: purchase.payment_account_id,
     operation_number: normalizeText(purchase.operation_number),
+    supplier_id: purchase.supplier_id,
   };
 
   const {
@@ -200,6 +207,7 @@ function PurchaseCorrectionForm({ purchase, onClose }: { purchase: PurchaseDetai
     payment_account_id: fundingSource === 'company' ? (watched.payment_account_id ?? null) : null,
     // Con plata de un trabajador no aplica: su número va en la reposición.
     operation_number: fundingSource === 'company' ? normalizeText(watched.operation_number) : null,
+    supplier_id: watched.supplier_id ?? null,
   };
   const remaining = Math.max(purchase.item_quantity - purchase.other_purchased_quantity, 0);
   const exceeds = current.quantity > remaining && current.quantity > original.quantity;
@@ -208,6 +216,7 @@ function PurchaseCorrectionForm({ purchase, onClose }: { purchase: PurchaseDetai
     ...values,
     paid_by_user_name: workerName(values.paid_by_user_id),
     payment_account_name: accountName(values.payment_account_id),
+    supplier_name: values.supplier_id === purchase.supplier_id ? purchase.supplier_name : pickedSupplierName,
   });
   const { previous, next, changedFields } = pickChangedValues(toValues(original), toValues(current), PURCHASE_FIELDS);
   const invoiceChange = invoiceChangeOf(hadInvoice, invoice);
@@ -371,6 +380,18 @@ function PurchaseCorrectionForm({ purchase, onClose }: { purchase: PurchaseDetai
         {fundingSource === 'company' && (
           <OperationNumberField id="purchase-correct-operation" error={errors.operation_number?.message} {...register('operation_number')} />
         )}
+
+        <PurchaseSupplierField
+          itemId={purchase.purchase_order_item_id}
+          companyId={purchase.company_id}
+          value={watched.supplier_id ?? null}
+          currentName={purchase.supplier_name}
+          onChange={(supplierId, supplierName) => {
+            setPickedSupplierName(supplierName);
+            setValue('supplier_id', supplierId, { shouldValidate: true });
+          }}
+          idPrefix="purchase-correct-"
+        />
 
         <InvoiceQuestion
           question="¿La compra tiene factura?"

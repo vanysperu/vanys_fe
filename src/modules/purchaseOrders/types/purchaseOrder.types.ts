@@ -49,6 +49,9 @@ export interface PurchaseOrderItemPurchase {
   funding_source: FundingSource;
   paid_by_user_id: number | null;
   paid_by_user_name: string | null;
+  // Proveedor al que se le compró (02-dic); null = sin indicar.
+  supplier_id: number | null;
+  supplier_name: string | null;
   // Anulada: se muestra tachada y no cuenta para lo comprado ni lo gastado.
   is_deleted: boolean;
   spent_at: string;
@@ -93,6 +96,8 @@ export interface CorrectPurchaseDto {
   payment_account_id?: number | null;
   operation_number?: string | null;
   spent_at?: string;
+  // null = sin proveedor.
+  supplier_id?: number | null;
   // true = ya se confirmó subir la cantidad por encima de lo que falta.
   allow_exceed?: boolean;
   // ¿Llevaba factura? Ausente = no se toca. invoice_id = pasarla a esa factura.
@@ -162,6 +167,16 @@ export interface CreatePurchaseOrderItemPurchaseDto {
   warehouse_id?: number | null;
   lot_code?: string | null;
   expiry_date?: string | null;
+  // Proveedor al que se le compró (02-dic, opcional).
+  supplier_id?: number | null;
+}
+
+// GET /purchase-order/item/:itemId/supplier-options (02-dic): lo justo para elegir.
+export interface PurchaseSupplierOption {
+  id: number;
+  name: string;
+  trade_name: string | null;
+  document_number: string | null;
 }
 
 // GET /purchase-order/item/:itemId/warehouse-options

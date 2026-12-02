@@ -13,6 +13,17 @@ export function useSuppliers(params: SupplierListParams, options?: { enabled?: b
   });
 }
 
+// Los selectores de proveedor cargan hasta 100 (límite de la API), por nombre.
+export const SUPPLIER_OPTIONS_LIMIT = 100;
+
+// Proveedores activos de una empresa para un selector (sin empresa, la del usuario).
+export function useActiveSuppliers(companyId: number | undefined, enabled: boolean) {
+  return useSuppliers(
+    { page: 1, limit: SUPPLIER_OPTIONS_LIMIT, status: 'active', orderBy: 'name', orderDir: 'asc', companyId },
+    { enabled },
+  );
+}
+
 export function useCreateSupplier() {
   const queryClient = useQueryClient();
   return useMutation({

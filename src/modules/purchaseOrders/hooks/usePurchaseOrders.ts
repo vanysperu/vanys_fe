@@ -11,6 +11,7 @@ import {
   createPurchaseOrder,
   createPurchaseOrderItemPurchase,
   getPurchaseOrders,
+  getPurchaseSupplierOptions,
   getPurchaseWarehouseOptions,
   updatePurchaseOrderItemStatus,
 } from '@/modules/purchaseOrders/api/purchaseOrder.api';
@@ -119,6 +120,16 @@ export function useCreatePurchaseOrderItemPurchase(quotationId?: number) {
       // "Ingresar al almacén": stock, documentos y kardex.
       queryClient.invalidateQueries({ queryKey: inventoryKeys.all });
     },
+  });
+}
+
+// Proveedores para elegir en la compra de un item (02-dic).
+export function usePurchaseSupplierOptions(itemId: number, search: string) {
+  return useQuery({
+    queryKey: purchaseOrderKeys.supplierOptions(itemId, search),
+    queryFn: () => getPurchaseSupplierOptions(itemId, search),
+    staleTime: 60 * 1000,
+    placeholderData: keepPreviousData,
   });
 }
 

@@ -2,21 +2,18 @@ import { useEffect, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 
 import type { ProductCode, ProductColor } from '@/modules/products/types/product.types';
-import { SupplierFormDialog } from '@/modules/suppliers/components/SupplierFormDialog';
-import { useSuppliers } from '@/modules/suppliers/hooks/useSuppliers';
-import { SearchableSelect } from '@/presentation/components/shared/SearchableSelect';
+import { SupplierPicker } from '@/modules/suppliers/components/SupplierPicker';
+import { useActiveSuppliers } from '@/modules/suppliers/hooks/useSuppliers';
 import { Button } from '@/presentation/components/shared/ui/button';
 import { Input } from '@/presentation/components/shared/ui/input';
 import { Label } from '@/presentation/components/shared/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/presentation/components/shared/ui/select';
-import { usePermission, usePermissionButton } from '@/presentation/hooks/shared/useAccess';
+import { usePermission } from '@/presentation/hooks/shared/useAccess';
 
 // Mismo tope que el backend (product/services/shared/codes.ts).
 const MAX_CODES = 50;
 // Radix no admite un SelectItem con valor vacío.
 const NO_COLOR = '__none__';
-// Los selectores cargan hasta 100 filas (límite de la API).
-const SUPPLIER_OPTIONS_LIMIT = 100;
 
 interface ProductCodesFieldProps {
   value: ProductCode[];
@@ -94,12 +91,7 @@ export function ProductCodesField({ value, onChange, colors, companyId, onDraftC
   // Quien no ve el módulo Proveedores sigue escribiendo el nombre (el backend
   // lo busca o lo crea por nombre).
   const canPickSupplier = usePermission('supplier');
-  const canCreateSupplier = usePermissionButton('supplier.create.button');
-  const { data: suppliers } = useSuppliers(
-    { page: 1, limit: SUPPLIER_OPTIONS_LIMIT, status: 'active', orderBy: 'name', orderDir: 'asc', companyId },
-    { enabled: canPickSupplier },
-  );
-  const supplierOptions = (suppliers?.data ?? []).map((supplier) => ({ value: String(supplier.id), label: supplier.name }));
+  const { data: suppliers } = useActiveSuppliers(companyId, canPickSupplier);
   const supplierName = (id: number | null) => (suppliers?.data ?? []).find((supplier) => supplier.id === id)?.name ?? null;
 
   // Si el color elegido se quitó de la lista, deja de contar.
@@ -183,30 +175,15 @@ export function ProductCodesField({ value, onChange, colors, companyId, onDraftC
           onKeyDown={onEnter}
         />
         {canPickSupplier ? (
-          <div className="flex items-center gap-1">
-            <SearchableSelect
-              className="w-52"
-              placeholder="Proveedor (opcional)"
-              value={supplierId ? String(supplierId) : undefined}
-              onChange={(next) => setSupplierId(Number(next))}
-              onClear={() => setSupplierId(null)}
-              clearLabel="Sin proveedor"
-              options={supplierOptions}
-              emptyText="No hay proveedores con ese nombre"
-            />
-            {canCreateSupplier && (
-              <SupplierFormDialog
-                fixedCompanyId={companyId}
-                idPrefix="code-"
-                onCreated={(created) => setSupplierId(created.id)}
-                trigger={
-                  <Button type="button" variant="ghost" size="icon" className="size-9 shrink-0" title="Nuevo proveedor" aria-label="Nuevo proveedor">
-                    <Plus className="size-4" />
-                  </Button>
-                }
-              />
-            )}
-          </div>
+          <SupplierPicker
+            className="w-52"
+            placeholder="Proveedor (opcional)"
+            options={suppliers?.data ?? []}
+            value={supplierId}
+            onChange={(nextSupplierId) => setSupplierId(nextSupplierId)}
+            companyId={companyId}
+            idPrefix="code-"
+          />
         ) : (
           <Input
             className="h-9 w-48"

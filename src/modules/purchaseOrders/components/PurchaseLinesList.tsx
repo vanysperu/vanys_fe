@@ -57,6 +57,12 @@ export function PurchaseLinesList({ purchases, productName }: PurchaseLinesListP
                 {formatDate(purchase.spent_at)} · {purchase.quantity} u.
                 {purchase.operation_number ? ` · Op. ${purchase.operation_number}` : ''}
               </span>
+              {/* Proveedor al que se le compró (02-dic). */}
+              {purchase.supplier_name && (
+                <span className="truncate text-[11px] text-foreground/80" data-testid="purchase-supplier">
+                  Proveedor: {purchase.supplier_name}
+                </span>
+              )}
             </span>
             <FundingBadge purchase={purchase} />
             {purchase.invoice_id !== null && (

@@ -3,6 +3,7 @@ import { Ban, ChevronDown, ChevronUp, Eye, ImageIcon, RotateCcw, ShoppingCart } 
 import { PurchaseItemProductDialog } from '@/modules/purchaseOrders/components/PurchaseItemProductDialog';
 import { PurchaseLinesList } from '@/modules/purchaseOrders/components/PurchaseLinesList';
 import { PurchaseWarehouseField } from '@/modules/purchaseOrders/components/PurchaseWarehouseField';
+import { PurchaseSupplierField } from '@/modules/purchaseOrders/components/PurchaseSupplierField';
 import { useWarehouseChoice, type WarehouseChoice } from '@/modules/purchaseOrders/hooks/useWarehouseChoice';
 import { EMPTY_INVOICE_ANSWER, InvoiceQuestion, type InvoiceAnswer } from '@/modules/invoices/components/InvoiceQuestion';
 import { useUploadInvoiceFile } from '@/modules/invoices/hooks/useInvoices';
@@ -50,6 +51,8 @@ const registerPurchaseSchema = z.object({
   // Cuenta de la empresa desde la que se pagó (null = efectivo).
   payment_account_id: z.number().nullable().optional(),
   operation_number: z.string().max(50, 'Máximo 50 caracteres').optional(),
+  // Proveedor al que se le compró (02-dic, opcional; null = sin indicar).
+  supplier_id: z.number().nullable().optional(),
 });
 type RegisterPurchaseFormValues = z.infer<typeof registerPurchaseSchema>;
 
@@ -352,9 +355,10 @@ function RegisterPurchaseForm({
     formState: { errors },
   } = useForm<RegisterPurchaseFormValues>({
     resolver: zodResolver(registerPurchaseSchema),
-    defaultValues: { quantity: remaining > 0 ? remaining : 1, funding_source: 'company', payment_account_id: null },
+    defaultValues: { quantity: remaining > 0 ? remaining : 1, funding_source: 'company', payment_account_id: null, supplier_id: null },
   });
   const fundingSource = watch('funding_source');
+  const supplierId = watch('supplier_id') ?? null;
 
   // Con plata del trabajador no se manda cuenta (el backend la rechaza): la
   // empresa no pagó nada todavía, su egreso será la reposición.
@@ -414,9 +418,16 @@ function RegisterPurchaseForm({
           {errors.amount && <p className="text-xs text-destructive">{errors.amount.message}</p>}
         </div>
       </div>
+      <PurchaseSupplierField
+        itemId={itemId}
+        companyId={companyId}
+        value={supplierId}
+        onChange={(nextSupplierId) => setValue('supplier_id', nextSupplierId)}
+        idPrefix={`purchase-${itemId}-`}
+      />
       <div className="space-y-1">
         <Label htmlFor="purchase-notes" className="text-xs">
-          Notas (opcional, ej. tienda donde se compró)
+          Notas (opcional)
         </Label>
         <Textarea id="purchase-notes" rows={2} maxLength={NOTES_MAX_LENGTH} {...register('notes')} />
         <CharCounter value={watch('notes')} max={NOTES_MAX_LENGTH} />

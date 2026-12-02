@@ -142,6 +142,7 @@ const CORRECTION_FIELDS: readonly (readonly [string, CorrectionFieldDefinition])
   ['paid_by_user_id', { label: 'Trabajador que pagó', format: formatNamedReference('paid_by_user_name', 'Usuario', 'Ninguno') }],
   ['user_id', { label: 'Trabajador', format: formatNamedReference('user_name', 'Usuario', 'Ninguno') }],
   ['payment_account_id', { label: 'Cuenta', format: formatNamedReference('payment_account_name', 'Cuenta', 'Efectivo') }],
+  ['supplier_id', { label: 'Proveedor', format: formatNamedReference('supplier_name', 'Proveedor', 'Sin proveedor') }],
   ['business_unit_id', { label: 'Tienda', format: formatNamedReference('business_unit_name', 'Tienda', 'Sin tienda') }],
   ['description', { label: 'Descripción', format: formatTextField('(vacía)') }],
   ['operation_number', { label: 'N.° de operación', format: formatTextField('(vacío)') }],
@@ -181,6 +182,7 @@ const NAME_KEY_OF: Partial<Record<string, string>> = {
   paid_by_user_id: 'paid_by_user_name',
   user_id: 'user_name',
   business_unit_id: 'business_unit_name',
+  supplier_id: 'supplier_name',
 };
 
 // Para el "Antes → Después" en vivo de un diálogo: dadas las fotos completas
