@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { NOTES_MAX_LENGTH } from '@/lib/constants';
-import { moneyAmountSchema } from '@/lib/moneySchema';
+import { moneyAmountSchema, hasAtMostMoneyDecimals, moneyDecimalsMessage, moneyPriceSchema } from '@/lib/moneySchema';
 import { correctionReasonSchema } from '@/modules/moneyCorrections/schemas/correctionReason.schema';
 
 // La cantidad es siempre obligatoria: cada modo de precio (unidad/ciento/
@@ -24,11 +24,11 @@ export const quotationItemSchema = z
     pricing_mode: z.enum(['unit', 'hundred', 'half_thousand', 'thousand', 'custom'], {
       error: 'Selecciona un modo de precio',
     }),
-    custom_price: z.number().min(0, 'Debe ser un número positivo').optional(),
+    custom_price: moneyPriceSchema().optional(),
     // Extra de la técnica cuando pricing_mode="custom" — opcional (si la
     // técnica es "percentage" no hace falta, ya escala desde custom_price;
     // si es "fixed" y no se manda, el backend cae a technique.price_unit).
-    custom_technique_price: z.number().min(0, 'Debe ser un número positivo').optional(),
+    custom_technique_price: moneyPriceSchema().optional(),
     // Descuento opcional (21-nov): "percent" (ej. 20) o "final_price" (precio
     // unitario final). Que el precio final sea menor al de lista se revisa en
     // vivo en el formulario y lo revalida el backend.
@@ -48,7 +48,16 @@ export const quotationItemSchema = z
   .refine((data) => data.discount_type !== 'percent' || ((data.discount_value ?? 0) > 0 && (data.discount_value ?? 0) <= 100), {
     message: 'Debe ser más de 0% y hasta 100%',
     path: ['discount_value'],
-  });
+  })
+  // El precio final es dinero: con los decimales de la empresa (02-dic).
+  .refine(
+    (data) =>
+      data.discount_type !== 'final_price' ||
+      data.discount_value == null ||
+      Number.isNaN(data.discount_value) ||
+      hasAtMostMoneyDecimals(data.discount_value),
+    { error: moneyDecimalsMessage, path: ['discount_value'] },
+  );
 
 export type QuotationItemFormValues = z.infer<typeof quotationItemSchema>;
 

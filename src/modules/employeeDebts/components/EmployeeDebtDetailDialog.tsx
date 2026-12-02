@@ -40,11 +40,12 @@ import { ExpenseInvoiceButton } from '@/modules/invoices/components/ExpenseInvoi
 import { GeneralExpenseInvoiceDialog, type GeneralExpenseTarget } from '@/modules/invoices/components/GeneralExpenseInvoiceDialog';
 import { cn } from '@/lib/utils';
 import { formatDate } from '@/lib/dateUtils';
+import { formatSolesPlain } from '@/lib/money';
 
 const PAGE_SIZE = 10;
 
 function money(amount: number) {
-  return 'S/ ' + amount.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return formatSolesPlain(amount);
 }
 
 // Montos en una sola línea: en columnas angostas "S/" quedaba arriba del número.

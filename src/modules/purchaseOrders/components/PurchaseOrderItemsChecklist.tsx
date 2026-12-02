@@ -36,9 +36,10 @@ import { DECIMAL_INPUT_STEP } from '@/lib/inputRestrictions';
 import { moneyAmountSchema } from '@/lib/moneySchema';
 import { PaymentAccountSelect } from '@/modules/variableGeneral/components/PaymentAccountSelect';
 import { OperationNumberField } from '@/presentation/components/shared/OperationNumberField';
+import { formatSolesPlain } from '@/lib/money';
 
 function money(n: number) {
-  return 'S/ ' + Number(n).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return formatSolesPlain(n);
 }
 
 const registerPurchaseSchema = z.object({

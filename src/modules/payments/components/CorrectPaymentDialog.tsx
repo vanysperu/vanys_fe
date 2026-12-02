@@ -34,6 +34,7 @@ import { Input } from '@/presentation/components/shared/ui/input';
 import { Label } from '@/presentation/components/shared/ui/label';
 import { Textarea } from '@/presentation/components/shared/ui/textarea';
 import { useAccess } from '@/presentation/hooks/shared/useAccess';
+import { roundMoney, toMoneyUnits } from '@/lib/money';
 
 interface CorrectPaymentDialogProps {
   paymentId: number;
@@ -144,7 +145,7 @@ function CorrectPaymentForm({ payment, onClose }: { payment: PaymentDetail; onCl
 
   // Lo máximo que admite este pago sin dejar la cotización sobre-pagada
   // (el backend lo vuelve a validar).
-  const maxAmount = Math.max(Math.round((payment.quotation_total - payment.paid_by_others) * 100) / 100, 0);
+  const maxAmount = Math.max(roundMoney(payment.quotation_total - payment.paid_by_others), 0);
 
   const before = {
     amount: payment.amount,
@@ -177,7 +178,7 @@ function CorrectPaymentForm({ payment, onClose }: { payment: PaymentDetail; onCl
       setError('payment_account_id', { message: 'Indica a qué cuenta (banco, Yape o Plin) entró el pago' });
       return;
     }
-    if (Math.round(values.amount * 100) > Math.round(maxAmount * 100)) {
+    if (toMoneyUnits(values.amount, 4) > toMoneyUnits(maxAmount, 4)) {
       setError('amount', { message: `Con este monto la cotización queda sobre-pagada: el máximo es ${formatMoney(maxAmount)}` });
       return;
     }

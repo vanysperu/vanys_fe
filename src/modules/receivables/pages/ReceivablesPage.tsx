@@ -21,9 +21,10 @@ import { Button } from '@/presentation/components/shared/ui/button';
 import { Input } from '@/presentation/components/shared/ui/input';
 import { useAccess, usePermissionButton } from '@/presentation/hooks/shared/useAccess';
 import { formatDate } from '@/lib/dateUtils';
+import { formatSolesPlain } from '@/lib/money';
 
 function money(amount: number) {
-  return 'S/ ' + amount.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return formatSolesPlain(amount);
 }
 
 const formatDateOnly = (value: string) => formatDate(value.slice(0, 10));

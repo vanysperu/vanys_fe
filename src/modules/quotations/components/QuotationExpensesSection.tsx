@@ -39,9 +39,10 @@ import { Label } from '@/presentation/components/shared/ui/label';
 import type { ApiClientError } from '@/config/api.types';
 import { formatDate, todayLocalDateString } from '@/lib/dateUtils';
 import { DECIMAL_INPUT_STEP } from '@/lib/inputRestrictions';
+import { formatSolesPlain } from '@/lib/money';
 
 function money(n: number) {
-  return 'S/ ' + Number(n).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return formatSolesPlain(n);
 }
 
 interface QuotationExpensesSectionProps {

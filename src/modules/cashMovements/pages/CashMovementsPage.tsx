@@ -102,9 +102,10 @@ import { ExportExcelButton } from '@/presentation/components/shared/ExportExcelB
 import { exportCashMovements } from '@/modules/cashMovements/api/cashMovements.api';
 import { todayLocalDateString } from '@/lib/dateUtils';
 import type { CashMovementListParams } from '@/modules/cashMovements/types/cashMovement.types';
+import { formatSolesPlain } from '@/lib/money';
 
 function money(amount: number) {
-  return 'S/ ' + amount.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return formatSolesPlain(amount);
 }
 
 const SOURCE_LABEL: Record<CashFlowSource, string> = {

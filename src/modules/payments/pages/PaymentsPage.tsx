@@ -31,9 +31,10 @@ import { ExportExcelButton } from '@/presentation/components/shared/ExportExcelB
 import { exportPayments } from '@/modules/payments/api/payments.api';
 import { todayLocalDateString } from '@/lib/dateUtils';
 import type { PaymentListParams } from '@/modules/payments/types/payment.types';
+import { formatSolesPlain } from '@/lib/money';
 
 function money(amount: number) {
-  return 'S/ ' + amount.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return formatSolesPlain(amount);
 }
 
 // Vista única de TODOS los pagos de la empresa (antes solo se veían

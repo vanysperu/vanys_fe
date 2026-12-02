@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { CreateManualDebtDialog } from '@/modules/employeeDebts/components/CreateManualDebtDialog';
 import { EmployeeDebtDetailDialog } from '@/modules/employeeDebts/components/EmployeeDebtDetailDialog';
 import { useEmployeeDebts, usePayEmployeeDebt } from '@/modules/employeeDebts/hooks/useEmployeeDebts';
-import { hasAtMostTwoDecimals } from '@/lib/moneySchema';
+import { hasAtMostMoneyDecimals } from '@/lib/moneySchema';
 import {
   EMPLOYEE_DEBT_STATUS_LABEL,
   type EmployeeDebtStatusFilter,
@@ -33,9 +33,11 @@ import { Label } from '@/presentation/components/shared/ui/label';
 import { usePermissionButton } from '@/presentation/hooks/shared/useAccess';
 import type { ApiClientError } from '@/config/api.types';
 import { formatDate } from '@/lib/dateUtils';
+import { formatSolesPlain, toMoneyFixed, getMoneyScale, moneyUnit, toMoneyUnits } from '@/lib/money';
+import { DECIMAL_INPUT_STEP } from '@/lib/inputRestrictions';
 
 function money(amount: number) {
-  return 'S/ ' + amount.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return formatSolesPlain(amount);
 }
 
 const DEFAULT_STATUS: EmployeeDebtStatusFilter = 'pending';
@@ -201,16 +203,16 @@ function PayDebtDialog({ debt, onClose }: { debt: EmployeeDebtSummaryItem; onClo
   // Por defecto se ofrece saldar todo; el input queda editable para un
   // abono parcial (ej. S/50 de una deuda de S/200) — pedido de QA: antes
   // solo se podía cancelar el total.
-  const [amountInput, setAmountInput] = useState(debt.pending_amount.toFixed(2));
+  const [amountInput, setAmountInput] = useState(toMoneyFixed(debt.pending_amount));
   const { mutate: payDebt, isPending } = usePayEmployeeDebt();
 
   const amount = Number(amountInput);
-  // Céntimos exactos (sin tolerancia): el backend rechaza reponer de más.
+  // Unidades exactas (sin tolerancia): el backend rechaza reponer de más.
   const isAmountValid =
     Number.isFinite(amount) &&
     amount > 0 &&
-    hasAtMostTwoDecimals(amount) &&
-    Math.round(amount * 100) <= Math.round(debt.pending_amount * 100);
+    hasAtMostMoneyDecimals(amount) &&
+    toMoneyUnits(amount, 4) <= toMoneyUnits(debt.pending_amount, 4);
 
   const confirm = () => {
     if (!isAmountValid) return;
@@ -242,8 +244,8 @@ function PayDebtDialog({ debt, onClose }: { debt: EmployeeDebtSummaryItem; onClo
           <input
             id="debt-amount"
             type="number"
-            step="0.01"
-            min="0.01"
+            step={DECIMAL_INPUT_STEP}
+            min={moneyUnit()}
             max={debt.pending_amount}
             value={amountInput}
             onChange={(event) => setAmountInput(event.target.value)}
@@ -251,7 +253,7 @@ function PayDebtDialog({ debt, onClose }: { debt: EmployeeDebtSummaryItem; onClo
           />
           {!isAmountValid && (
             <p className="text-xs text-destructive">
-              El monto debe ser mayor a 0, con máximo 2 decimales, y no superar {money(debt.pending_amount)}.
+              El monto debe ser mayor a 0, con máximo {getMoneyScale()} decimales, y no superar {money(debt.pending_amount)}.
             </p>
           )}
         </div>

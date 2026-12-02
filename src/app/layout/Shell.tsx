@@ -3,6 +3,7 @@ import { lazy, Suspense } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 
 import { AppSidebar } from '@/app/layout/AppSidebar';
+import { moneyPrecisionFor, moneyPrecisionKey, setMoneyPrecision } from '@/lib/money';
 import { ReminderBell } from '@/modules/reminders/components/ReminderBell';
 import { useTutorialStore } from '@/modules/tutorial/hooks/useTutorialStore';
 import { ThemeToggle } from '@/presentation/components/shared/ThemeToggle';
@@ -52,8 +53,15 @@ export function Shell() {
 
   if (access && !isRouteAllowed) return <Navigate to="/" replace />;
 
+  // Decimales del dinero de la sesión (02-dic, "Montos con 4 decimales"): se
+  // fijan ANTES de pintar cualquier pantalla (formatos y esquemas los leen de
+  // lib/money). Si cambian (otra empresa en el modo enseñanza, la funcionalidad
+  // se prendió), la key vuelve a montar la app con la precisión nueva.
+  const moneyPrecision = moneyPrecisionFor(access);
+  setMoneyPrecision(moneyPrecision);
+
   return (
-    <SidebarProvider className="app-backdrop h-svh">
+    <SidebarProvider key={moneyPrecisionKey(moneyPrecision)} className="app-backdrop h-svh">
       <AppSidebar />
       <main className="scrollbar-thin min-w-0 flex-1 overflow-y-auto">
         {/* Fijo arriba al desplazarse. En la empresa de práctica incluye la franja

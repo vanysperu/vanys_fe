@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import { useQuotationProfit } from '@/modules/quotations/hooks/useQuotations';
 import { EmptyState } from '@/presentation/components/shared/EmptyState';
 import { Skeleton } from '@/presentation/components/shared/ui/skeleton';
+import { formatSolesPlain } from '@/lib/money';
 
 interface QuotationProfitSectionProps {
   quotationId: number;
@@ -11,7 +12,7 @@ interface QuotationProfitSectionProps {
 }
 
 const money = (amount: number) =>
-  'S/ ' + amount.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  formatSolesPlain(amount);
 
 const percent = (rate: number | null) =>
   rate === null ? '—' : rate.toLocaleString('es-PE', { style: 'percent', maximumFractionDigits: 1 });

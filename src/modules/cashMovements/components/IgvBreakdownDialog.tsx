@@ -8,9 +8,10 @@ import { useIgvBreakdown } from '@/modules/cashMovements/hooks/useCashMovements'
 import type { IgvBreakdown, MonthSummaryParams } from '@/modules/cashMovements/types/cashMovement.types';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/presentation/components/shared/ui/dialog';
 import { Skeleton } from '@/presentation/components/shared/ui/skeleton';
+import { formatSolesPlain } from '@/lib/money';
 
 const money = (amount: number) =>
-  'S/ ' + amount.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  formatSolesPlain(amount);
 
 const quotationCode = (id: number) => `COT-${String(id).padStart(4, '0')}`;
 

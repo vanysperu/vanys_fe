@@ -34,6 +34,7 @@ import {
   type QuotationStatus,
 } from '@/modules/quotations/types/quotation.types';
 import { allocateIgvByLine, type LineIgvAmounts } from '@/modules/quotations/utils/quotationAmounts';
+import { useCompanyMoneyScale } from '@/presentation/hooks/shared/useCompanyMoneyScale';
 import { Badge } from '@/presentation/components/shared/ui/badge';
 import { Button } from '@/presentation/components/shared/ui/button';
 import {
@@ -47,9 +48,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/presentation/compone
 import { useAccess, useCompanyFeature, usePermissionButton } from '@/presentation/hooks/shared/useAccess';
 import { useIsMobile } from '@/presentation/hooks/use-mobile';
 import type { ApiClientError } from '@/config/api.types';
+import { formatSolesPlain, toMoneyFixed } from '@/lib/money';
 
 function money(n: number) {
-  return 'S/ ' + Number(n).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return formatSolesPlain(n);
 }
 
 // Ítems de la cotización como tarjetas (celular): nombre y técnica arriba,
@@ -79,10 +81,10 @@ function QuotationItemCards({
             <p className="text-xs text-muted-foreground">{item.technique?.name ?? 'Sin personalización'}</p>
             <p className="mt-1 text-xs text-muted-foreground">
               Cant. <span className="font-mono-nums text-foreground">{item.quantity}</span> ·{' '}
-              {QUOTATION_ITEM_PRICING_MODE_LABEL[item.pricing_mode]} · S/ {Number(item.unit_price).toFixed(2)} c/u
+              {QUOTATION_ITEM_PRICING_MODE_LABEL[item.pricing_mode]} · S/ {toMoneyFixed(item.unit_price)} c/u
               {describeItemDiscount(item) && (
                 <span className="ml-1 font-medium text-success">
-                  ({describeItemDiscount(item)}, antes S/ {Number(item.list_unit_price).toFixed(2)})
+                  ({describeItemDiscount(item)}, antes S/ {toMoneyFixed(item.list_unit_price)})
                 </span>
               )}
             </p>
@@ -91,17 +93,17 @@ function QuotationItemCards({
                 <>
                   <div className="flex justify-between">
                     <dt className="text-muted-foreground">Subtotal</dt>
-                    <dd className="font-mono-nums">S/ {subtotal.toFixed(2)}</dd>
+                    <dd className="font-mono-nums">S/ {toMoneyFixed(subtotal)}</dd>
                   </div>
                   <div className="flex justify-between">
                     <dt className="text-muted-foreground">IGV</dt>
-                    <dd className="font-mono-nums">S/ {igv.toFixed(2)}</dd>
+                    <dd className="font-mono-nums">S/ {toMoneyFixed(igv)}</dd>
                   </div>
                 </>
               )}
               <div className="flex items-baseline justify-between">
                 <dt className="font-medium">{includesIgv ? 'Total' : 'Total (sin IGV)'}</dt>
-                <dd className="font-mono-nums text-sm font-semibold text-primary">S/ {total.toFixed(2)}</dd>
+                <dd className="font-mono-nums text-sm font-semibold text-primary">S/ {toMoneyFixed(total)}</dd>
               </div>
             </dl>
           </li>
@@ -185,6 +187,7 @@ export function QuotationDetailDialog({ quotationId, onClose, initialTab = 'prod
         total: Number(quotation.total),
         total_paid: Number(quotation.total_paid),
         clientName: quotation.client?.name,
+        companyId: quotation.company_id,
       });
       return;
     }
@@ -244,10 +247,14 @@ export function QuotationDetailDialog({ quotationId, onClose, initialTab = 'prod
     : acceptedItems.length <= 1
       ? 'debe quedar al menos un producto aceptado en la cotización.'
       : null;
+  // IGV por producto con los decimales de la empresa (02-dic, "Montos con 4
+  // decimales"), igual que el PDF.
+  const moneyScale = useCompanyMoneyScale(quotation?.company_id);
   const itemRows = quotation
     ? allocateIgvByLine(
         acceptedItems,
         quotation.includes_igv ? Number(quotation.total) - Number(quotation.subtotal) : 0,
+        moneyScale,
       )
     : [];
   // En el celular los ítems van como tarjetas: en la tabla los nombres se
@@ -541,10 +548,10 @@ export function QuotationDetailDialog({ quotationId, onClose, initialTab = 'prod
                             {/* Con descuento (21-nov): el precio de antes tachado y el descuento. */}
                             {describeItemDiscount(item) && (
                               <span className="block text-[11px] text-muted-foreground line-through">
-                                S/ {Number(item.list_unit_price).toFixed(2)}
+                                S/ {toMoneyFixed(item.list_unit_price)}
                               </span>
                             )}
-                            S/ {Number(item.unit_price).toFixed(2)}
+                            S/ {toMoneyFixed(item.unit_price)}
                             {describeItemDiscount(item) && (
                               <span className="block text-[11px] font-medium text-success">{describeItemDiscount(item)}</span>
                             )}
@@ -552,10 +559,10 @@ export function QuotationDetailDialog({ quotationId, onClose, initialTab = 'prod
                           {quotation.includes_igv && (
                             <>
                               <td className="px-3 py-2 text-right whitespace-nowrap text-muted-foreground">
-                                S/ {amounts.subtotal.toFixed(2)}
+                                S/ {toMoneyFixed(amounts.subtotal)}
                               </td>
                               <td className="px-3 py-2 text-right whitespace-nowrap text-muted-foreground">
-                                S/ {amounts.igv.toFixed(2)}
+                                S/ {toMoneyFixed(amounts.igv)}
                               </td>
                             </>
                           )}
@@ -563,7 +570,7 @@ export function QuotationDetailDialog({ quotationId, onClose, initialTab = 'prod
                               de la empresa (--primary, ver useBrandTheme.ts)
                               para que destaque frente al resto de la fila. */}
                           <td className="px-3 py-2 text-right font-semibold whitespace-nowrap text-primary">
-                            S/ {amounts.total.toFixed(2)}
+                            S/ {toMoneyFixed(amounts.total)}
                           </td>
                           {showExcludeAction && (
                             <td className="px-2 py-2 text-right">

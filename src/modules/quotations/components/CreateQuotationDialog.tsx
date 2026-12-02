@@ -59,6 +59,8 @@ import { useAccess, usePermissionButton } from '@/presentation/hooks/shared/useA
 import { cn } from '@/lib/utils';
 import type { ApiClientError } from '@/config/api.types';
 import { toOptionalNumber, DECIMAL_INPUT_STEP } from '@/lib/inputRestrictions';
+import { toMoneyFixed, type MoneyScale } from '@/lib/money';
+import { useCompanyMoneyScale } from '@/presentation/hooks/shared/useCompanyMoneyScale';
 
 // Qué precios de catálogo tiene cargados el producto para el modo elegido
 // — "custom" siempre está disponible (no depende del catálogo). MySQL/
@@ -121,16 +123,18 @@ interface ItemPriceBreakdown {
 function withDiscount(
   base: ItemPriceBreakdown | null,
   item: CreateQuotationFormValues['items'][number] | undefined,
+  scale: MoneyScale,
 ): ItemPriceBreakdown | null {
   if (!base || !item) return base;
-  const { unitPrice, error } = applyItemDiscount(base.listUnitPrice, item.discount_type, item.discount_value);
-  return { ...base, unitPrice, discountError: error, total: roundMoney(unitPrice * (item.quantity || 0)) };
+  const { unitPrice, error } = applyItemDiscount(base.listUnitPrice, item.discount_type, item.discount_value, scale);
+  return { ...base, unitPrice, discountError: error, total: roundMoney(unitPrice * (item.quantity || 0), scale) };
 }
 
 // Precio en vivo del item, MISMO cálculo que el backend al crear (grulla_be:
 // quotation.service.ts -> resolveUnitPrice): (precio del producto + precio de
 // la técnica, los dos en el mismo modo) × cantidad, con el precio unitario
-// redondeado a 2 decimales antes de multiplicar. Ejemplo del usuario: jabón
+// redondeado a los decimales de la empresa (2, o 4 con "Montos con 4
+// decimales") antes de multiplicar. Ejemplo del usuario: jabón
 // ciento S/0.90 + serigrafía ciento S/0.95 = S/1.85 × 10 = S/18.50.
 // Devuelve null mientras falte algún dato (NaN incluido: un input numérico
 // vacío entrega NaN, no undefined).
@@ -148,6 +152,7 @@ function computeItemPrice(
   pricingMode: QuotationItemPricingMode | undefined,
   customPrice: number | undefined,
   customTechniquePrice: number | undefined,
+  scale: MoneyScale,
 ): ItemPriceBreakdown | null {
   const mode = pricingMode ?? 'unit';
   const productPrice = mode === 'custom' ? customPrice : resolveTierPrice(product, mode);
@@ -167,8 +172,15 @@ function computeItemPrice(
   if (techniquePrice == null || Number.isNaN(techniquePrice)) return null;
   if (!quantity || Number.isNaN(quantity)) return null;
 
-  const unitPrice = roundMoney(productPrice + techniquePrice);
-  return { productPrice, techniquePrice, unitPrice, listUnitPrice: unitPrice, discountError: null, total: roundMoney(unitPrice * quantity) };
+  const unitPrice = roundMoney(productPrice + techniquePrice, scale);
+  return {
+    productPrice,
+    techniquePrice,
+    unitPrice,
+    listUnitPrice: unitPrice,
+    discountError: null,
+    total: roundMoney(unitPrice * quantity, scale),
+  };
 }
 
 // Montos de un ítem: subtotal, IGV y lo que se cobra por ese ítem. El IGV del
@@ -196,7 +208,7 @@ function ItemAmounts({
       <div className="min-w-0">
         <dt className="text-muted-foreground">Subtotal</dt>
         <dd className="font-mono-nums text-sm" data-testid={`item-subtotal-${index}`}>
-          S/ {subtotal.toFixed(2)}
+          S/ {toMoneyFixed(subtotal)}
         </dd>
       </div>
       <div className="min-w-0">
@@ -205,13 +217,13 @@ function ItemAmounts({
           className={cn('font-mono-nums text-sm', !includesIgv && 'text-muted-foreground')}
           data-testid={`item-igv-${index}`}
         >
-          {includesIgv ? `S/ ${igv.toFixed(2)}` : 'No incluido'}
+          {includesIgv ? `S/ ${toMoneyFixed(igv)}` : 'No incluido'}
         </dd>
       </div>
       <div className="col-span-2 flex min-w-0 items-baseline justify-between border-t pt-1.5 sm:col-span-1 sm:block sm:border-t-0 sm:pt-0 sm:text-right">
         <dt className="font-medium">Total del ítem</dt>
         <dd className="font-mono-nums text-base font-semibold text-primary" data-testid={`item-total-${index}`}>
-          S/ {total.toFixed(2)}
+          S/ {toMoneyFixed(total)}
         </dd>
       </div>
     </dl>
@@ -402,6 +414,9 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
   const includesIgv = watch('includes_igv');
 
   const resolvedCompanyId = (isSystem ? watch('company_id') : access?.companyId) ?? undefined;
+  // Decimales de la empresa de la cotización (02-dic, "Montos con 4 decimales"):
+  // la vista previa redondea igual que el backend al guardar.
+  const moneyScale = useCompanyMoneyScale(resolvedCompanyId);
   // Stock de proveedores (Sprint 2, ítem 6): una sola consulta para todos los
   // productos del formulario. El Super Administrador consulta la empresa
   // elegida (si no la tiene habilitada, responde 403 y no se muestra nada).
@@ -503,14 +518,24 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
           unitPrice: agreedPrice,
           listUnitPrice: agreedPrice,
           discountError: null,
-          total: roundMoney(agreedPrice * item.quantity),
+          total: roundMoney(agreedPrice * item.quantity, moneyScale),
         },
         item,
+        moneyScale,
       );
     }
     return withDiscount(
-      computeItemPrice(product, technique, item.quantity, item.pricing_mode, item.custom_price, item.custom_technique_price),
+      computeItemPrice(
+        product,
+        technique,
+        item.quantity,
+        item.pricing_mode,
+        item.custom_price,
+        item.custom_technique_price,
+        moneyScale,
+      ),
       item,
+      moneyScale,
     );
   });
   // Productos que el cliente no aceptó: siguen en la cotización pero no suman
@@ -518,7 +543,10 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
   const excludedItemIds = new Set((completeQuotation?.items ?? []).filter((row) => row.is_excluded).map((row) => row.id));
   const isExcludedLine = (index: number) => excludedItemIds.has(watchedItems[index]?.item_id ?? -1);
   const countedTotal = (index: number) => (isExcludedLine(index) ? 0 : (itemPrices[index]?.total ?? 0));
-  const subtotal = roundMoney(itemPrices.reduce((sum, _price, index) => sum + countedTotal(index), 0));
+  const subtotal = roundMoney(
+    itemPrices.reduce((sum, _price, index) => sum + countedTotal(index), 0),
+    moneyScale,
+  );
   // Viene de "Variables Generales" (categoría "tax_config"), ya no es un
   // 18% hardcodeado — el backend recalcula con el mismo valor real al
   // guardar (ver access.service.ts -> getIgvRate).
@@ -526,11 +554,12 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
   // Mismo cálculo que el backend al guardar (IGV redondeado una vez sobre el
   // subtotal): antes este resumen redondeaba distinto y en ~5% de las
   // cotizaciones el "Total a pagar" difería en un céntimo del PDF.
-  const igvAmount = computeQuotationIgv(subtotal, Boolean(includesIgv), igvRate);
-  const grandTotal = roundMoney(subtotal + igvAmount);
+  const igvAmount = computeQuotationIgv(subtotal, Boolean(includesIgv), igvRate, moneyScale);
+  const grandTotal = roundMoney(subtotal + igvAmount, moneyScale);
   const itemAmounts = allocateIgvByLine(
     itemPrices.map((_price, index) => ({ subtotal: countedTotal(index) })),
     igvAmount,
+    moneyScale,
   ).map(({ amounts }) => amounts);
 
   const handleOpenChange = (next: boolean) => {
@@ -1140,7 +1169,7 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
                         <Input
                           type="number"
                           step={DECIMAL_INPUT_STEP}
-                          placeholder={technique.price_unit != null ? Number(technique.price_unit).toFixed(2) : '0.00'}
+                          placeholder={technique.price_unit != null ? toMoneyFixed(technique.price_unit) : '0.00'}
                           aria-invalid={Boolean(customTechniquePriceError)}
                           {...register(`items.${index}.custom_technique_price`, { setValueAs: toOptionalNumber })}
                         />
@@ -1213,13 +1242,13 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
                     <div className="space-y-2 border-t border-dashed pt-2">
                       <p className="text-xs text-muted-foreground" data-testid={`item-price-breakdown-${index}`}>
                         {agreedPrice != null
-                          ? `Precio pactado S/ ${agreedPrice.toFixed(2)} c/u`
+                          ? `Precio pactado S/ ${toMoneyFixed(agreedPrice)} c/u`
                           : technique === null
-                          ? `Producto S/ ${price.productPrice.toFixed(2)} c/u`
-                          : `Producto S/ ${price.productPrice.toFixed(2)} + técnica S/ ${price.techniquePrice.toFixed(2)} = S/ ${price.listUnitPrice.toFixed(2)} c/u`}
+                          ? `Producto S/ ${toMoneyFixed(price.productPrice)} c/u`
+                          : `Producto S/ ${toMoneyFixed(price.productPrice)} + técnica S/ ${toMoneyFixed(price.techniquePrice)} = S/ ${toMoneyFixed(price.listUnitPrice)} c/u`}
                         {/* Con descuento: el precio que queda por unidad (21-nov). */}
-                        {price.unitPrice !== price.listUnitPrice && ` → con descuento S/ ${price.unitPrice.toFixed(2)} c/u`}{' '}
-                        × {item?.quantity} = S/ {price.total.toFixed(2)}
+                        {price.unitPrice !== price.listUnitPrice && ` → con descuento S/ ${toMoneyFixed(price.unitPrice)} c/u`}{' '}
+                        × {item?.quantity} = S/ {toMoneyFixed(price.total)}
                       </p>
                       <ItemAmounts amounts={amounts} igvRate={igvRate} includesIgv={Boolean(includesIgv)} index={index} />
                       <OwnStockLine
@@ -1278,17 +1307,17 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
           <dl className="space-y-1.5 rounded-lg border bg-muted/40 px-4 py-3 text-sm" data-testid="quotation-totals">
             <div className="flex items-center justify-between">
               <dt className="text-muted-foreground">Subtotal{fields.length > 1 ? ` (${fields.length} ítems)` : ''}</dt>
-              <dd className="font-mono-nums">S/ {subtotal.toFixed(2)}</dd>
+              <dd className="font-mono-nums">S/ {toMoneyFixed(subtotal)}</dd>
             </div>
             <div className="flex items-center justify-between">
               <dt className="text-muted-foreground">IGV ({(igvRate * 100).toFixed(0)}%)</dt>
               <dd className={cn('font-mono-nums', !includesIgv && 'text-muted-foreground')}>
-                {includesIgv ? `S/ ${igvAmount.toFixed(2)}` : 'No incluido'}
+                {includesIgv ? `S/ ${toMoneyFixed(igvAmount)}` : 'No incluido'}
               </dd>
             </div>
             <div className="flex items-baseline justify-between border-t pt-2">
               <dt className="font-semibold">Total a pagar</dt>
-              <dd className="font-mono-nums text-xl font-semibold text-primary">S/ {grandTotal.toFixed(2)}</dd>
+              <dd className="font-mono-nums text-xl font-semibold text-primary">S/ {toMoneyFixed(grandTotal)}</dd>
             </div>
           </dl>
 

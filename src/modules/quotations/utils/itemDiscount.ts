@@ -1,5 +1,5 @@
-import { roundMoney } from '@/modules/quotations/utils/quotationAmounts';
 import type { QuotationItemDiscountType } from '@/modules/quotations/types/quotation.types';
+import { getMoneyScale, roundMoney, toMoneyFixed, type MoneyScale } from '@/lib/money';
 
 // Descuento por producto (pedido del usuario, 21-nov). Espejo EXACTO de
 // grulla_be: quotation/services/shared/item_discount.ts — el backend vuelve a
@@ -19,10 +19,13 @@ export interface DiscountResult {
   error: string | null;
 }
 
+// `scale`: decimales de la empresa de la cotización (02-dic, "Montos con 4
+// decimales"); por defecto, los de la sesión.
 export function applyItemDiscount(
   listUnitPrice: number,
   type: QuotationItemDiscountType | undefined,
   value: number | undefined,
+  scale: MoneyScale = getMoneyScale(),
 ): DiscountResult {
   if (!type) return { unitPrice: listUnitPrice, error: null };
   if (value == null || Number.isNaN(value) || value < 0) return { unitPrice: listUnitPrice, error: 'Indica el descuento' };
@@ -31,12 +34,12 @@ export function applyItemDiscount(
   if (type === 'percent') {
     if (value <= 0) return { unitPrice: listUnitPrice, error: 'Indica el descuento' };
     if (value > 100) return { unitPrice: listUnitPrice, error: 'Máximo 100%' };
-    return { unitPrice: roundMoney(listUnitPrice * (1 - value / 100)), error: null };
+    return { unitPrice: roundMoney(listUnitPrice * (1 - value / 100), scale), error: null };
   }
 
-  const finalPrice = roundMoney(value);
+  const finalPrice = roundMoney(value, scale);
   if (finalPrice >= listUnitPrice) {
-    return { unitPrice: listUnitPrice, error: `Debe ser menor que S/ ${listUnitPrice.toFixed(2)}` };
+    return { unitPrice: listUnitPrice, error: `Debe ser menor que S/ ${toMoneyFixed(listUnitPrice)}` };
   }
   return { unitPrice: finalPrice, error: null };
 }
@@ -50,5 +53,5 @@ export function describeItemDiscount(item: {
 }): string | null {
   if (!item.discount_type || item.list_unit_price == null) return null;
   if (item.discount_type === 'percent') return `−${Number(item.discount_value)}%`;
-  return `−S/ ${(Number(item.list_unit_price) - Number(item.unit_price)).toFixed(2)} c/u`;
+  return `−S/ ${toMoneyFixed(Number(item.list_unit_price) - Number(item.unit_price))} c/u`;
 }

@@ -1,11 +1,5 @@
+import { formatSoles } from '@/lib/money';
 import type { TrendGranularity } from '@/modules/statistics/types/statistics.types';
-
-const moneyFormatter = new Intl.NumberFormat('es-PE', {
-  style: 'currency',
-  currency: 'PEN',
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
 
 // Compacto para ejes y etiquetas de barras: S/ 0 · S/ 950 · S/ 6.7 K.
 const compactMoneyFormatter = new Intl.NumberFormat('es-PE', {
@@ -19,7 +13,9 @@ const compactMoneyFormatter = new Intl.NumberFormat('es-PE', {
 const integerFormatter = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 0 });
 const percentFormatter = new Intl.NumberFormat('es-PE', { style: 'percent', maximumFractionDigits: 1 });
 
-export const formatMoney = (value: number) => moneyFormatter.format(value);
+// Con los decimales de la empresa (02-dic, "Montos con 4 decimales"): se lee
+// al formatear, no al importar el archivo.
+export const formatMoney = (value: number) => formatSoles(value);
 export const formatMoneyCompact = (value: number) => compactMoneyFormatter.format(value);
 export const formatInteger = (value: number) => integerFormatter.format(value);
 export const formatPercent = (value: number) => percentFormatter.format(value);

@@ -6,6 +6,7 @@ import { Badge } from '@/presentation/components/shared/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/presentation/components/shared/ui/dialog';
 import { Separator } from '@/presentation/components/shared/ui/separator';
 import { useAccess } from '@/presentation/hooks/shared/useAccess';
+import { toMoneyFixed } from '@/lib/money';
 
 interface ProductDetailDialogProps {
   product: Product | null;
@@ -105,7 +106,7 @@ function ProductDetailContent({ product }: { product: Product }) {
             {prices.map((price) => (
               <div key={price.label} className="rounded-lg bg-muted/50 px-3 py-2">
                 <dt className="text-xs text-muted-foreground">{price.label}</dt>
-                <dd className="font-mono-nums text-sm font-semibold">S/ {price.value.toFixed(2)}</dd>
+                <dd className="font-mono-nums text-sm font-semibold">S/ {toMoneyFixed(price.value)}</dd>
               </div>
             ))}
           </dl>

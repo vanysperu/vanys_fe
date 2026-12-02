@@ -8,6 +8,7 @@ import { useSetQuotationItemExcluded } from '@/modules/quotations/hooks/useQuota
 import type { QuotationItem } from '@/modules/quotations/types/quotation.types';
 import { ConfirmDialog } from '@/presentation/components/shared/ConfirmDialog';
 import { Button } from '@/presentation/components/shared/ui/button';
+import { toMoneyFixed } from '@/lib/money';
 
 interface ExclusionButtonProps {
   quotationId: number;
@@ -52,7 +53,7 @@ export function ExcludeItemButton({ quotationId, item, disabled = false }: Exclu
           setExcluded(
             { itemId: item.id, excluded: true },
             {
-              onSuccess: (result) => toast.success(`Producto marcado como no aceptado. Nuevo total: S/ ${result.total.toFixed(2)}`),
+              onSuccess: (result) => toast.success(`Producto marcado como no aceptado. Nuevo total: S/ ${toMoneyFixed(result.total)}`),
               onError: (error) => toast.error((error as ApiClientError).message),
             },
           );
@@ -93,7 +94,7 @@ export function ExcludedItemsList({ quotationId, items, canReactivate }: Exclude
           <li key={item.id} className="flex flex-wrap items-center gap-3 px-3 py-2">
             <span className="shrink-0 rounded bg-destructive/10 px-1.5 py-0.5 text-xs font-medium text-destructive">No aceptado</span>
             <span className="min-w-0 flex-1 text-destructive line-through">
-              {item.product?.name} × {item.quantity} · S/ {Number(item.subtotal).toFixed(2)}
+              {item.product?.name} × {item.quantity} · S/ {toMoneyFixed(item.subtotal)}
             </span>
             {item.excluded_at && <span className="text-xs text-muted-foreground">desde {formatDateTime(item.excluded_at)}</span>}
             {canReactivate && (
@@ -106,7 +107,7 @@ export function ExcludedItemsList({ quotationId, items, canReactivate }: Exclude
                   setExcluded(
                     { itemId: item.id, excluded: false },
                     {
-                      onSuccess: (result) => toast.success(`Producto reactivado. Nuevo total: S/ ${result.total.toFixed(2)}`),
+                      onSuccess: (result) => toast.success(`Producto reactivado. Nuevo total: S/ ${toMoneyFixed(result.total)}`),
                       onError: (error) => toast.error((error as ApiClientError).message),
                     },
                   )

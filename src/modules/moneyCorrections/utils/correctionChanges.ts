@@ -1,4 +1,5 @@
 import { formatDate } from '@/lib/dateUtils';
+import { formatSolesPlain } from '@/lib/money';
 import type {
   AllocationSnapshot,
   MoneyCorrectionValue,
@@ -42,8 +43,9 @@ const DEBT_STATUS_TEXT: Record<string, string> = {
   cancelled: 'Anulada',
 };
 
+// Con los decimales de la empresa (02-dic, "Montos con 4 decimales").
 export function formatMoney(amount: number): string {
-  return 'S/ ' + amount.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return formatSolesPlain(amount);
 }
 
 const asText = (value: MoneyCorrectionValue | undefined): string | null =>

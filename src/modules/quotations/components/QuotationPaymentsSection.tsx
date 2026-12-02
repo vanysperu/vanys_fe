@@ -29,9 +29,10 @@ import { Button } from '@/presentation/components/shared/ui/button';
 import { usePermissionButton } from '@/presentation/hooks/shared/useAccess';
 import type { ApiClientError } from '@/config/api.types';
 import { formatDate, todayLocalDateString } from '@/lib/dateUtils';
+import { formatSolesPlain } from '@/lib/money';
 
 function money(n: number) {
-  return 'S/ ' + Number(n).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return formatSolesPlain(n);
 }
 
 interface QuotationPaymentsSectionProps {

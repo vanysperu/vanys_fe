@@ -21,6 +21,7 @@ import { useBusinessUnits } from '@/modules/platform/hooks/useBusinessUnits';
 import { DateRangeFilter, type DateRangeValue } from '@/presentation/components/shared/DateRangeFilter';
 import { FiltersBar } from '@/presentation/components/shared/FiltersBar';
 import { FilterSelect } from '@/presentation/components/shared/FilterSelect';
+import { formatSolesPlain, moneyUnit } from '@/lib/money';
 
 interface DashboardKpi {
   label: string;
@@ -52,7 +53,8 @@ function matchesTab(quotation: Quotation, tab: TabKey): boolean {
   if (tab === 'accion') return ['pending', 'design_pending', 'expired'].includes(quotation.status);
   // Mismo criterio que la pantalla "Por cobrar": aceptadas en adelante y con
   // saldo. Una cotización pendiente todavía no es una deuda.
-  if (tab === 'cobrar') return balance >= 0.01 && RECEIVABLE_STATUSES.includes(quotation.status);
+  // La unidad más chica de la empresa (S/ 0.01, o S/ 0.0001 con 4 decimales).
+  if (tab === 'cobrar') return balance >= moneyUnit() && RECEIVABLE_STATUSES.includes(quotation.status);
   if (tab === 'produccion') return ['design_pending', 'in_process', 'ready'].includes(quotation.status);
   return true;
 }
@@ -112,7 +114,7 @@ export function DashboardPage() {
 
   // Con céntimos: la misma cifra exacta que muestra "Por cobrar".
   const money = (n: number) =>
-    'S/ ' + n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    formatSolesPlain(n);
 
   if (!canSeeQuotations) {
     return (

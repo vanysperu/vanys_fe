@@ -11,6 +11,7 @@ import { Input } from '@/presentation/components/shared/ui/input';
 import { Label } from '@/presentation/components/shared/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/presentation/components/shared/ui/select';
 import { usePermission, usePermissionButton } from '@/presentation/hooks/shared/useAccess';
+import { DECIMAL_INPUT_STEP } from '@/lib/inputRestrictions';
 
 const SUPPLIER_OPTIONS_LIMIT = 100;
 const NO_CURRENCY = 'none';
@@ -112,7 +113,7 @@ export function InvoiceDetailsFields({ value, onChange, companyId, supplierLabel
         <Input
           id={fieldId('total')}
           type="number"
-          step="0.01"
+          step={DECIMAL_INPUT_STEP}
           min="0"
           value={value.total}
           onChange={(event) => set({ total: event.target.value })}

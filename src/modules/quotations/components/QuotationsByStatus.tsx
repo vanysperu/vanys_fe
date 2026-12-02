@@ -18,9 +18,10 @@ import { usePermissionButton } from '@/presentation/hooks/shared/useAccess';
 import { usePersistentFlags } from '@/presentation/hooks/shared/usePersistentFlags';
 import { useIsMobile } from '@/presentation/hooks/use-mobile';
 import type { ApiClientError } from '@/config/api.types';
+import { formatSolesPlain } from '@/lib/money';
 
 function money(n: number) {
-  return 'S/ ' + Number(n).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return formatSolesPlain(n);
 }
 
 export type QuotationQuickActionTab = 'payments' | 'expenses' | 'purchase-orders';

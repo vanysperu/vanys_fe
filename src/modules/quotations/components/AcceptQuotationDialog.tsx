@@ -24,16 +24,20 @@ import {
 } from '@/presentation/components/shared/ui/dialog';
 import type { ApiClientError } from '@/config/api.types';
 import { todayLocalDateString } from '@/lib/dateUtils';
+import { formatSolesPlain } from '@/lib/money';
+import { useCompanyMoneyScale } from '@/presentation/hooks/shared/useCompanyMoneyScale';
 
 export interface AcceptQuotationTarget {
   id: number;
   total: number;
   total_paid: number;
   clientName?: string;
+  // Empresa de la cotización: sus decimales para el adelanto sugerido (02-dic).
+  companyId?: number;
 }
 
 function money(n: number) {
-  return 'S/ ' + Number(n).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return formatSolesPlain(n);
 }
 
 interface AcceptQuotationDialogProps {
@@ -59,10 +63,11 @@ export function AcceptQuotationDialog({ quotation, onClose }: AcceptQuotationDia
 
 function AcceptQuotationForm({ quotation, onClose }: { quotation: AcceptQuotationTarget; onClose: () => void }) {
   const { mutate: changeStatus, isPending } = useChangeQuotationStatusAny();
+  const moneyScale = useCompanyMoneyScale(quotation.companyId);
   const form = useForm<CreateQuotationPaymentFormValues>({
     resolver: zodResolver(createQuotationPaymentSchema),
     defaultValues: {
-      amount: suggestedAdvance(quotation.total, quotation.total_paid),
+      amount: suggestedAdvance(quotation.total, quotation.total_paid, moneyScale),
       method: CASH_PAYMENT_METHOD,
       paid_at: todayLocalDateString(),
       notes: 'Adelanto',

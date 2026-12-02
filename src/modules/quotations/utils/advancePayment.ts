@@ -1,12 +1,12 @@
+import { getMoneyScale, roundMoney, type MoneyScale } from '@/lib/money';
 import type { QuotationStatus } from '@/modules/quotations/types/quotation.types';
 
-const roundMoney = (value: number) => Math.round(value * 100) / 100;
-
 // Adelanto sugerido (pedido explícito del usuario): la mitad de la
-// cotización, sin pasar nunca lo que falta cobrar.
-export function suggestedAdvance(total: number, totalPaid: number): number {
+// cotización, sin pasar nunca lo que falta cobrar. Con los decimales de la
+// empresa de la cotización (02-dic, "Montos con 4 decimales").
+export function suggestedAdvance(total: number, totalPaid: number, scale: MoneyScale = getMoneyScale()): number {
   const balance = Math.max(total - totalPaid, 0);
-  return roundMoney(Math.min(total / 2, balance));
+  return roundMoney(Math.min(total / 2, balance), scale);
 }
 
 // ¿Hay que preguntar por el adelanto? Solo al pasar de Pendiente a Aceptada

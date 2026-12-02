@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 
 import type { ApiClientError } from '@/config/api.types';
 import { DECIMAL_INPUT_STEP, peruPhoneFilter, withInputFilter } from '@/lib/inputRestrictions';
-import { formatSoles } from '@/lib/money';
+import { formatSoles, roundMoney } from '@/lib/money';
 import { useCashPeriodStatus } from '@/modules/cashClosings/hooks/useCashClosings';
 import { lockedDatesExcept } from '@/modules/cashClosings/utils/period';
 import { useCreateLoan, useUpdateLoan } from '@/modules/loans/hooks/useLoans';
@@ -101,7 +101,7 @@ export function LoanFormDialog({ loan, onClose }: LoanFormDialogProps) {
   // Vista previa del interés (mismo cálculo que el backend: simple, una vez).
   const principal = Number(watch('principal')) || 0;
   const rate = Number(watch('interest_rate')) || 0;
-  const interest = Math.round(principal * rate) / 100;
+  const interest = roundMoney((principal * rate) / 100);
 
   const handleOpenChange = (next: boolean) => {
     if (next && !loan) reset(EMPTY_FORM);

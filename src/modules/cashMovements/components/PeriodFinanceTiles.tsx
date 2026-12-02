@@ -9,9 +9,10 @@ import type { MonthSummaryParams, PeriodFinance } from '@/modules/cashMovements/
 import { usePermissionButton } from '@/presentation/hooks/shared/useAccess';
 import { ExportExcelButton } from '@/presentation/components/shared/ExportExcelButton';
 import { Button } from '@/presentation/components/shared/ui/button';
+import { formatSolesPlain } from '@/lib/money';
 
 const money = (amount: number) =>
-  'S/ ' + amount.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  formatSolesPlain(amount);
 
 interface TileProps {
   label: string;

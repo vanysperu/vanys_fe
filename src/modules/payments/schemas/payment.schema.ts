@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { correctionReasonSchema } from '@/modules/moneyCorrections/schemas/correctionReason.schema';
+import { hasAtMostMoneyDecimals, moneyDecimalsMessage } from '@/lib/moneySchema';
 
 export const CASH_PAYMENT_METHOD = 'cash';
 
@@ -8,7 +9,11 @@ export const CASH_PAYMENT_METHOD = 'cash';
 // historial inmutable del pago).
 export const correctPaymentSchema = z
   .object({
-    amount: z.number({ error: 'El monto es obligatorio' }).positive('Debe ser mayor a 0'),
+    amount: z
+      .number({ error: 'El monto es obligatorio' })
+      .positive('Debe ser mayor a 0')
+      // Decimales de la empresa (02-dic, "Montos con 4 decimales").
+      .refine(hasAtMostMoneyDecimals, { error: moneyDecimalsMessage }),
     // { error } en el z.string() base: method/paid_at se cargan con
     // setValue() (Select/DateField, no un <input> nativo), así que sin
     // tocar el campo su valor es undefined — sin esto, Zod fallaba con el

@@ -29,9 +29,10 @@ import { Button } from '@/presentation/components/shared/ui/button';
 import { Skeleton } from '@/presentation/components/shared/ui/skeleton';
 import { usePermissionButton } from '@/presentation/hooks/shared/useAccess';
 import type { ApiClientError } from '@/config/api.types';
+import { formatSolesPlain } from '@/lib/money';
 
 function money(n: number) {
-  return 'S/ ' + Number(n).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return formatSolesPlain(n);
 }
 
 // Alto fijo del tablero (pedido explícito del usuario: "debe tener un tamaño
@@ -110,6 +111,7 @@ export function QuotationsKanbanBoard({ filters, onSelect, canChangeStatus, refe
         total: Number(quotation.total),
         total_paid: Number(quotation.total_paid),
         clientName: quotation.client?.name,
+        companyId: quotation.company_id,
       });
       return;
     }

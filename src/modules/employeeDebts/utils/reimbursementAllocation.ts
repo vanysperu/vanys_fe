@@ -1,4 +1,5 @@
 import type { ReimbursementDebtLine } from '@/modules/employeeDebts/types/employeeDebt.types';
+import { fromMoneyUnits, toMoneyUnits } from '@/lib/money';
 
 // Vista previa del reparto de una reposición corregida. Es ESPEJO exacto de
 // grulla_be: employee_debt/services/shared/reimbursement_allocation.ts (el
@@ -20,8 +21,10 @@ export type AllocationPreview =
   // Lo máximo que puede valer la reposición con lo pendiente de hoy.
   | { ok: false; maxAmount: number };
 
-const toCents = (amount: number) => Math.round(amount * 100);
-const fromCents = (cents: number) => cents / 100;
+// Unidades enteras de S/ 0.0001, igual que el backend (core/utils/money.ts):
+// con montos de 2 decimales da lo mismo que en céntimos (02-dic).
+const toCents = (amount: number) => toMoneyUnits(amount, 4);
+const fromCents = (units: number) => fromMoneyUnits(units, 4);
 
 export function previewReallocation(
   allocations: readonly ReimbursementDebtLine[],

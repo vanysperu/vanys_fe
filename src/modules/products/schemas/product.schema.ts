@@ -1,5 +1,9 @@
 import type { DefaultValues } from 'react-hook-form';
 import { z } from 'zod';
+import { moneyPriceSchema } from '@/lib/moneySchema';
+
+// Precios del catálogo: de 0 para arriba, con los decimales de la empresa (2, o 4
+// con "Montos con 4 decimales", 02-dic) — moneyPriceSchema.
 
 // SKU: código alfanumérico (con guion/guion bajo) — mismo criterio que el backend.
 const SKU_REGEX = /^[A-Za-z0-9_-]+$/;
@@ -14,10 +18,10 @@ export const createProductSchema = z
       .regex(SKU_REGEX, 'El SKU solo puede tener letras, números, guiones y guion bajo')
       .optional()
       .or(z.literal('')),
-    price_unit: z.number().min(0, 'Debe ser un número positivo').optional(),
-    price_hundred: z.number().min(0, 'Debe ser un número positivo').optional(),
-    price_half_thousand: z.number().min(0, 'Debe ser un número positivo').optional(),
-    price_thousand: z.number().min(0, 'Debe ser un número positivo').optional(),
+    price_unit: moneyPriceSchema().optional(),
+    price_hundred: moneyPriceSchema().optional(),
+    price_half_thousand: moneyPriceSchema().optional(),
+    price_thousand: moneyPriceSchema().optional(),
     // Apagado por defecto (decisión del usuario): la mayoría no se personaliza.
     requires_customization: z.boolean().optional(),
     tracks_stock: z.boolean().optional(),
@@ -101,10 +105,10 @@ export const createTechniqueSchema = z
   .object({
     name: z.string().min(1, 'El nombre es obligatorio').max(255, 'Máximo 255 caracteres'),
     description: z.string().optional(),
-    price_unit: z.number().min(0, 'Debe ser un número positivo').optional(),
-    price_hundred: z.number().min(0, 'Debe ser un número positivo').optional(),
-    price_half_thousand: z.number().min(0, 'Debe ser un número positivo').optional(),
-    price_thousand: z.number().min(0, 'Debe ser un número positivo').optional(),
+    price_unit: moneyPriceSchema().optional(),
+    price_hundred: moneyPriceSchema().optional(),
+    price_half_thousand: moneyPriceSchema().optional(),
+    price_thousand: moneyPriceSchema().optional(),
     company_id: z.number().optional(),
   })
   .refine(
