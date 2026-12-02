@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { NOTES_MAX_LENGTH } from '@/lib/constants';
-import { moneyAmountSchema, hasAtMostMoneyDecimals, moneyDecimalsMessage, moneyPriceSchema } from '@/lib/moneySchema';
+import { moneyAmountSchema, hasAtMostPriceDecimals, priceDecimalsMessage, moneyPriceSchema } from '@/lib/moneySchema';
 import { correctionReasonSchema } from '@/modules/moneyCorrections/schemas/correctionReason.schema';
 
 // La cantidad es siempre obligatoria: cada modo de precio (unidad/ciento/
@@ -49,14 +49,15 @@ export const quotationItemSchema = z
     message: 'Debe ser más de 0% y hasta 100%',
     path: ['discount_value'],
   })
-  // El precio final es dinero: con los decimales de la empresa (02-dic).
+  // El precio final es un precio por unidad: con los decimales de PRECIO de la
+  // empresa (02-dic).
   .refine(
     (data) =>
       data.discount_type !== 'final_price' ||
       data.discount_value == null ||
       Number.isNaN(data.discount_value) ||
-      hasAtMostMoneyDecimals(data.discount_value),
-    { error: moneyDecimalsMessage, path: ['discount_value'] },
+      hasAtMostPriceDecimals(data.discount_value),
+    { error: priceDecimalsMessage, path: ['discount_value'] },
   );
 
 export type QuotationItemFormValues = z.infer<typeof quotationItemSchema>;

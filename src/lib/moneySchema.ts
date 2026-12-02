@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { getMoneyScale, hasAtMostDecimals } from '@/lib/money';
+import { getMoneyScale, getPriceScale, hasAtMostDecimals } from '@/lib/money';
 
 // Espejo de core/validators/money.validator.ts del backend: el mismo monto se
 // acepta o rechaza igual en todos los formularios de dinero (pagos, gastos,
@@ -26,11 +26,16 @@ export const moneyAmountSchema = (requiredMessage = 'El monto es obligatorio') =
     .max(MAX_MONEY_AMOUNT, 'El monto es demasiado grande')
     .refine(hasAtMostMoneyDecimals, { error: moneyDecimalsMessage });
 
-// Precio o monto que puede ser 0 (precios del catálogo, precio libre, precio
-// final con descuento): mismos decimales que el resto del dinero.
+// Lo mismo para un PRECIO POR UNIDAD (02-dic): con "Montos a 2 decimales
+// (precios a 4)" admite 4 decimales aunque los montos vayan con 2.
+export const hasAtMostPriceDecimals = (value: number): boolean => hasAtMostDecimals(value, getPriceScale());
+export const priceDecimalsMessage = (): string => `Máximo ${getPriceScale()} decimales`;
+
+// Precio por unidad que puede ser 0 (precios del catálogo, precio libre, precio
+// final con descuento): con los decimales de PRECIO de la empresa.
 export const moneyPriceSchema = (negativeMessage = 'Debe ser un número positivo') =>
   z
     .number()
     .min(0, negativeMessage)
     .max(MAX_MONEY_AMOUNT, 'El monto es demasiado grande')
-    .refine(hasAtMostMoneyDecimals, { error: moneyDecimalsMessage });
+    .refine(hasAtMostPriceDecimals, { error: priceDecimalsMessage });

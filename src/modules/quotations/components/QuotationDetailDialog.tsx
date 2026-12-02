@@ -48,7 +48,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/presentation/compone
 import { useAccess, useCompanyFeature, usePermissionButton } from '@/presentation/hooks/shared/useAccess';
 import { useIsMobile } from '@/presentation/hooks/use-mobile';
 import type { ApiClientError } from '@/config/api.types';
-import { formatSolesPlain, toMoneyFixed } from '@/lib/money';
+import { formatSolesPlain, toMoneyFixed, toPriceFixed } from '@/lib/money';
 
 function money(n: number) {
   return formatSolesPlain(n);
@@ -81,10 +81,10 @@ function QuotationItemCards({
             <p className="text-xs text-muted-foreground">{item.technique?.name ?? 'Sin personalización'}</p>
             <p className="mt-1 text-xs text-muted-foreground">
               Cant. <span className="font-mono-nums text-foreground">{item.quantity}</span> ·{' '}
-              {QUOTATION_ITEM_PRICING_MODE_LABEL[item.pricing_mode]} · S/ {toMoneyFixed(item.unit_price)} c/u
+              {QUOTATION_ITEM_PRICING_MODE_LABEL[item.pricing_mode]} · S/ {toPriceFixed(item.unit_price)} c/u
               {describeItemDiscount(item) && (
                 <span className="ml-1 font-medium text-success">
-                  ({describeItemDiscount(item)}, antes S/ {toMoneyFixed(item.list_unit_price)})
+                  ({describeItemDiscount(item)}, antes S/ {toPriceFixed(item.list_unit_price)})
                 </span>
               )}
             </p>
@@ -548,10 +548,10 @@ export function QuotationDetailDialog({ quotationId, onClose, initialTab = 'prod
                             {/* Con descuento (21-nov): el precio de antes tachado y el descuento. */}
                             {describeItemDiscount(item) && (
                               <span className="block text-[11px] text-muted-foreground line-through">
-                                S/ {toMoneyFixed(item.list_unit_price)}
+                                S/ {toPriceFixed(item.list_unit_price)}
                               </span>
                             )}
-                            S/ {toMoneyFixed(item.unit_price)}
+                            S/ {toPriceFixed(item.unit_price)}
                             {describeItemDiscount(item) && (
                               <span className="block text-[11px] font-medium text-success">{describeItemDiscount(item)}</span>
                             )}

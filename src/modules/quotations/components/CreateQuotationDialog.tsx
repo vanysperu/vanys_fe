@@ -59,8 +59,8 @@ import { useAccess, usePermissionButton } from '@/presentation/hooks/shared/useA
 import { cn } from '@/lib/utils';
 import type { ApiClientError } from '@/config/api.types';
 import { toOptionalNumber, DECIMAL_INPUT_STEP } from '@/lib/inputRestrictions';
-import { toMoneyFixed, type MoneyScale } from '@/lib/money';
-import { useCompanyMoneyScale } from '@/presentation/hooks/shared/useCompanyMoneyScale';
+import { toMoneyFixed, toPriceFixed, type MoneyScale } from '@/lib/money';
+import { useCompanyMoneyScales } from '@/presentation/hooks/shared/useCompanyMoneyScale';
 
 // Qué precios de catálogo tiene cargados el producto para el modo elegido
 // — "custom" siempre está disponible (no depende del catálogo). MySQL/
@@ -124,9 +124,10 @@ function withDiscount(
   base: ItemPriceBreakdown | null,
   item: CreateQuotationFormValues['items'][number] | undefined,
   scale: MoneyScale,
+  priceScale: MoneyScale,
 ): ItemPriceBreakdown | null {
   if (!base || !item) return base;
-  const { unitPrice, error } = applyItemDiscount(base.listUnitPrice, item.discount_type, item.discount_value, scale);
+  const { unitPrice, error } = applyItemDiscount(base.listUnitPrice, item.discount_type, item.discount_value, priceScale);
   return { ...base, unitPrice, discountError: error, total: roundMoney(unitPrice * (item.quantity || 0), scale) };
 }
 
@@ -153,6 +154,7 @@ function computeItemPrice(
   customPrice: number | undefined,
   customTechniquePrice: number | undefined,
   scale: MoneyScale,
+  priceScale: MoneyScale,
 ): ItemPriceBreakdown | null {
   const mode = pricingMode ?? 'unit';
   const productPrice = mode === 'custom' ? customPrice : resolveTierPrice(product, mode);
@@ -172,7 +174,7 @@ function computeItemPrice(
   if (techniquePrice == null || Number.isNaN(techniquePrice)) return null;
   if (!quantity || Number.isNaN(quantity)) return null;
 
-  const unitPrice = roundMoney(productPrice + techniquePrice, scale);
+  const unitPrice = roundMoney(productPrice + techniquePrice, priceScale);
   return {
     productPrice,
     techniquePrice,
@@ -414,9 +416,9 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
   const includesIgv = watch('includes_igv');
 
   const resolvedCompanyId = (isSystem ? watch('company_id') : access?.companyId) ?? undefined;
-  // Decimales de la empresa de la cotización (02-dic, "Montos con 4 decimales"):
-  // la vista previa redondea igual que el backend al guardar.
-  const moneyScale = useCompanyMoneyScale(resolvedCompanyId);
+  // Decimales de la empresa de la cotización (02-dic): precio por unidad con los
+  // de PRECIO y subtotales y totales con los de MONTO, igual que el backend.
+  const { amount: moneyScale, price: priceScale } = useCompanyMoneyScales(resolvedCompanyId);
   // Stock de proveedores (Sprint 2, ítem 6): una sola consulta para todos los
   // productos del formulario. El Super Administrador consulta la empresa
   // elegida (si no la tiene habilitada, responde 403 y no se muestra nada).
@@ -522,6 +524,7 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
         },
         item,
         moneyScale,
+        priceScale,
       );
     }
     return withDiscount(
@@ -533,9 +536,11 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
         item.custom_price,
         item.custom_technique_price,
         moneyScale,
+        priceScale,
       ),
       item,
       moneyScale,
+      priceScale,
     );
   });
   // Productos que el cliente no aceptó: siguen en la cotización pero no suman
@@ -1169,7 +1174,7 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
                         <Input
                           type="number"
                           step={DECIMAL_INPUT_STEP}
-                          placeholder={technique.price_unit != null ? toMoneyFixed(technique.price_unit) : '0.00'}
+                          placeholder={technique.price_unit != null ? toPriceFixed(technique.price_unit) : '0.00'}
                           aria-invalid={Boolean(customTechniquePriceError)}
                           {...register(`items.${index}.custom_technique_price`, { setValueAs: toOptionalNumber })}
                         />
@@ -1242,12 +1247,12 @@ export function CreateQuotationDialog({ trigger, completeQuotation }: CreateQuot
                     <div className="space-y-2 border-t border-dashed pt-2">
                       <p className="text-xs text-muted-foreground" data-testid={`item-price-breakdown-${index}`}>
                         {agreedPrice != null
-                          ? `Precio pactado S/ ${toMoneyFixed(agreedPrice)} c/u`
+                          ? `Precio pactado S/ ${toPriceFixed(agreedPrice)} c/u`
                           : technique === null
-                          ? `Producto S/ ${toMoneyFixed(price.productPrice)} c/u`
-                          : `Producto S/ ${toMoneyFixed(price.productPrice)} + técnica S/ ${toMoneyFixed(price.techniquePrice)} = S/ ${toMoneyFixed(price.listUnitPrice)} c/u`}
+                          ? `Producto S/ ${toPriceFixed(price.productPrice)} c/u`
+                          : `Producto S/ ${toPriceFixed(price.productPrice)} + técnica S/ ${toPriceFixed(price.techniquePrice)} = S/ ${toPriceFixed(price.listUnitPrice)} c/u`}
                         {/* Con descuento: el precio que queda por unidad (21-nov). */}
-                        {price.unitPrice !== price.listUnitPrice && ` → con descuento S/ ${toMoneyFixed(price.unitPrice)} c/u`}{' '}
+                        {price.unitPrice !== price.listUnitPrice && ` → con descuento S/ ${toPriceFixed(price.unitPrice)} c/u`}{' '}
                         × {item?.quantity} = S/ {toMoneyFixed(price.total)}
                       </p>
                       <ItemAmounts amounts={amounts} igvRate={igvRate} includesIgv={Boolean(includesIgv)} index={index} />

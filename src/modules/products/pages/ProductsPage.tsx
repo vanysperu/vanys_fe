@@ -26,7 +26,7 @@ import { ACTIVE_STATUS_FILTER_OPTIONS } from '@/lib/constants';
 import { DateRangeFilter, type DateRangeValue } from '@/presentation/components/shared/DateRangeFilter';
 import { FiltersBar } from '@/presentation/components/shared/FiltersBar';
 import { useAccess, usePermissionButton } from '@/presentation/hooks/shared/useAccess';
-import { toMoneyFixed } from '@/lib/money';
+import { toPriceFixed } from '@/lib/money';
 
 // Dos vistas del sidebar apuntan acá (/productos y /productos/tecnicas, ver
 // PrivateRoutes.tsx) — antes esta página ignoraba cuál de las dos rutas te
@@ -263,16 +263,16 @@ function ProductsTab() {
             cell: (product) => (
               <div className="flex flex-wrap gap-1">
                 {product.price_unit != null && (
-                  <Badge variant="outline">Unidad: S/ {toMoneyFixed(product.price_unit)}</Badge>
+                  <Badge variant="outline">Unidad: S/ {toPriceFixed(product.price_unit)}</Badge>
                 )}
                 {product.price_hundred != null && (
-                  <Badge variant="outline">Ciento: S/ {toMoneyFixed(product.price_hundred)}</Badge>
+                  <Badge variant="outline">Ciento: S/ {toPriceFixed(product.price_hundred)}</Badge>
                 )}
                 {product.price_half_thousand != null && (
-                  <Badge variant="outline">Medio millar: S/ {toMoneyFixed(product.price_half_thousand)}</Badge>
+                  <Badge variant="outline">Medio millar: S/ {toPriceFixed(product.price_half_thousand)}</Badge>
                 )}
                 {product.price_thousand != null && (
-                  <Badge variant="outline">Millar: S/ {toMoneyFixed(product.price_thousand)}</Badge>
+                  <Badge variant="outline">Millar: S/ {toPriceFixed(product.price_thousand)}</Badge>
                 )}
               </div>
             ),
@@ -479,16 +479,16 @@ function TechniquesTab() {
             cell: (technique) => (
                 <div className="flex flex-wrap gap-1">
                   {technique.price_unit != null && (
-                    <Badge variant="outline">Unidad: S/ {toMoneyFixed(technique.price_unit)}</Badge>
+                    <Badge variant="outline">Unidad: S/ {toPriceFixed(technique.price_unit)}</Badge>
                   )}
                   {technique.price_hundred != null && (
-                    <Badge variant="outline">Ciento: S/ {toMoneyFixed(technique.price_hundred)}</Badge>
+                    <Badge variant="outline">Ciento: S/ {toPriceFixed(technique.price_hundred)}</Badge>
                   )}
                   {technique.price_half_thousand != null && (
-                    <Badge variant="outline">1/2 millar: S/ {toMoneyFixed(technique.price_half_thousand)}</Badge>
+                    <Badge variant="outline">1/2 millar: S/ {toPriceFixed(technique.price_half_thousand)}</Badge>
                   )}
                   {technique.price_thousand != null && (
-                    <Badge variant="outline">Millar: S/ {toMoneyFixed(technique.price_thousand)}</Badge>
+                    <Badge variant="outline">Millar: S/ {toPriceFixed(technique.price_thousand)}</Badge>
                   )}
                 </div>
             ),

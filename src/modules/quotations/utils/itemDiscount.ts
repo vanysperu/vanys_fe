@@ -1,5 +1,5 @@
 import type { QuotationItemDiscountType } from '@/modules/quotations/types/quotation.types';
-import { getMoneyScale, roundMoney, toMoneyFixed, type MoneyScale } from '@/lib/money';
+import { getPriceScale, roundMoney, toPriceFixed, type MoneyScale } from '@/lib/money';
 
 // Descuento por producto (pedido del usuario, 21-nov). Espejo EXACTO de
 // grulla_be: quotation/services/shared/item_discount.ts — el backend vuelve a
@@ -19,13 +19,14 @@ export interface DiscountResult {
   error: string | null;
 }
 
-// `scale`: decimales de la empresa de la cotización (02-dic, "Montos con 4
-// decimales"); por defecto, los de la sesión.
+// `scale`: decimales de PRECIO de la empresa de la cotización (02-dic, "Montos
+// con 4 decimales"): el resultado es un precio por unidad. Por defecto, los de
+// la sesión.
 export function applyItemDiscount(
   listUnitPrice: number,
   type: QuotationItemDiscountType | undefined,
   value: number | undefined,
-  scale: MoneyScale = getMoneyScale(),
+  scale: MoneyScale = getPriceScale(),
 ): DiscountResult {
   if (!type) return { unitPrice: listUnitPrice, error: null };
   if (value == null || Number.isNaN(value) || value < 0) return { unitPrice: listUnitPrice, error: 'Indica el descuento' };
@@ -39,7 +40,7 @@ export function applyItemDiscount(
 
   const finalPrice = roundMoney(value, scale);
   if (finalPrice >= listUnitPrice) {
-    return { unitPrice: listUnitPrice, error: `Debe ser menor que S/ ${toMoneyFixed(listUnitPrice)}` };
+    return { unitPrice: listUnitPrice, error: `Debe ser menor que S/ ${toPriceFixed(listUnitPrice)}` };
   }
   return { unitPrice: finalPrice, error: null };
 }
@@ -53,5 +54,5 @@ export function describeItemDiscount(item: {
 }): string | null {
   if (!item.discount_type || item.list_unit_price == null) return null;
   if (item.discount_type === 'percent') return `−${Number(item.discount_value)}%`;
-  return `−S/ ${toMoneyFixed(Number(item.list_unit_price) - Number(item.unit_price))} c/u`;
+  return `−S/ ${toPriceFixed(Number(item.list_unit_price) - Number(item.unit_price))} c/u`;
 }
