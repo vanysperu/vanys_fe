@@ -62,11 +62,21 @@
      de la paleta de referencia del método "dataviz" y se validaron con su
      script contra las superficies reales (tarjeta #ffffff / #1c1d24):
        - series 1-2 (azul/naranja): PASS daltonismo y contraste en ambos modos.
+       - series 3-8 (02-dic, gráfica de crecimiento: aqua, amarillo, magenta,
+         verde, violeta, rojo, en ese orden fijo): PASS daltonismo y separación
+         en ambos modos; en claro, aqua/amarillo/magenta quedan bajo 3:1 contra
+         el fondo, por eso la gráfica lleva leyenda con nombre y vista de tabla.
        - aging 1-4: rampa ordinal de un solo azul (claro → oscuro; en modo
          oscuro se invierte: lo más viejo es lo más brillante). PASS.
      Si se cambian, volver a validar antes de publicar. */
   --viz-series-1: #2a78d6;
   --viz-series-2: #eb6834;
+  --viz-series-3: #00b894;
+  --viz-series-4: #f2a600;
+  --viz-series-5: #ee7fac;
+  --viz-series-6: #008a17;
+  --viz-series-7: #6a4ce2;
+  --viz-series-8: #ec4647;
   --viz-aging-1: #86b6ef;
   --viz-aging-2: #5598e7;
   --viz-aging-3: #2a78d6;
@@ -158,6 +168,12 @@
 
   --viz-series-1: #3987e5;
   --viz-series-2: #d95926;
+  --viz-series-3: #00a888;
+  --viz-series-4: #d28e05;
+  --viz-series-5: #e24d8b;
+  --viz-series-6: #0aac23;
+  --viz-series-7: #9887ef;
+  --viz-series-8: #eb6263;
   --viz-aging-1: #184f95;
   --viz-aging-2: #256abf;
   --viz-aging-3: #3987e5;

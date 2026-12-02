@@ -16,6 +16,9 @@ interface ChartCardProps {
   emptyText?: string;
   className?: string;
   testId?: string;
+  // Opcional (02-dic): controles de la gráfica (qué ver, rango) que quedan a
+  // la vista en Gráfico y en Tabla. Sin él, la tarjeta se ve como antes.
+  toolbar?: ReactNode;
 }
 
 type CardView = 'chart' | 'table';
@@ -31,6 +34,7 @@ export function ChartCard({
   emptyText = 'Sin datos en este periodo',
   className,
   testId,
+  toolbar,
 }: ChartCardProps) {
   const [view, setView] = useState<CardView>('chart');
 
@@ -48,6 +52,8 @@ export function ChartCard({
           </div>
         )}
       </div>
+
+      {toolbar}
 
       {isEmpty && (
         <div className="flex min-h-40 flex-1 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">

@@ -128,3 +128,31 @@ export interface StatisticsParams {
   // Solo para el Super Administrador.
   companyId?: number;
 }
+
+// GET /statistics/growth (02-dic): un mes de la gráfica de crecimiento, con los
+// mismos números que Caja (espejo de grulla_be: growth.service.ts).
+export interface GrowthMonth {
+  period: string; // YYYY-MM
+  income: number;
+  expenses: number;
+  quotation_expenses: number;
+  other_expenses: number;
+  result: number;
+  igv_payable: number;
+  net_after_igv: number;
+  won: number;
+}
+
+export interface GrowthResult {
+  from: string;
+  to: string;
+  months: GrowthMonth[];
+}
+
+export interface GrowthParams {
+  // YYYY-MM, los dos o ninguno (últimos 12 meses). Máximo 60 meses.
+  from: string;
+  to: string;
+  businessUnitId?: number;
+  companyId?: number;
+}

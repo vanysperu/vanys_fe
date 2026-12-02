@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { useBusinessUnits } from '@/modules/platform/hooks/useBusinessUnits';
 import { useCompanies } from '@/modules/platform/hooks/useCompanies';
 import { CashByCategoryCards } from '@/modules/statistics/components/CashByCategoryCards';
+import { GrowthChart } from '@/modules/statistics/components/GrowthChart';
 import { IncomeExpensesChart } from '@/modules/statistics/components/IncomeExpensesChart';
 import { KpiSection } from '@/modules/statistics/components/KpiSection';
 import { QuotedWonChart } from '@/modules/statistics/components/QuotedWonChart';
@@ -135,6 +136,12 @@ export function StatisticsPage() {
             current={data.kpis.current}
             previous={data.kpis.previous}
             aging={data.receivables_aging}
+          />
+
+          {/* Crecimiento mes a mes (02-dic): grande y con sus propios meses. */}
+          <GrowthChart
+            companyId={companyFilter ? Number(companyFilter) : undefined}
+            businessUnitId={businessUnitFilter ? Number(businessUnitFilter) : undefined}
           />
 
           <IncomeExpensesChart trend={data.trend} granularity={data.period.granularity} />
